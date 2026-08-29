@@ -1,39 +1,10 @@
 //
 //  FloatingTabBar.swift
-//  InstagramFloatingTabBar
+//  MercuryFloatingTabBar
 //
 
 import SwiftUI
 
-/// An Instagram-style floating tab bar that renders a capsule of tab buttons and
-/// can automatically shrink into a compact, icon-only form while the user scrolls.
-///
-/// The view is fully generic and free of any app-specific dependency: tabs,
-/// colors and icons are all injected by the caller.
-///
-/// ```swift
-/// enum Tab: Hashable { case home, search, profile }
-///
-/// struct ContentView: View {
-///     @State private var selection: Tab = .home
-///     @StateObject private var scrollState = TabBarScrollState()
-///
-///     private let tabs = [
-///         FloatingTabItem(id: Tab.home, title: "Home", systemImage: "house"),
-///         FloatingTabItem(id: Tab.search, title: "Search", systemImage: "magnifyingglass"),
-///         FloatingTabItem(id: Tab.profile, title: "Profile", systemImage: "person")
-///     ]
-///
-///     var body: some View {
-///         ZStack(alignment: .bottom) {
-///             ScrollView { /* content */ }
-///                 .minimizesTabBar(scrollState)
-///
-///             FloatingTabBar(selection: $selection, tabs: tabs, scrollState: scrollState)
-///         }
-///     }
-/// }
-/// ```
 public struct FloatingTabBar<ID: Hashable>: View {
 
     @Binding private var selection: ID
@@ -42,14 +13,6 @@ public struct FloatingTabBar<ID: Hashable>: View {
 
     @ObservedObject private var scrollState: TabBarScrollState
 
-    /// Creates a floating tab bar.
-    /// - Parameters:
-    ///   - selection: A binding to the currently selected tab's identifier.
-    ///   - tabs: The tabs to display, in order.
-    ///   - scrollState: State object driving the compact-on-scroll behaviour.
-    ///     Pass the same instance to ``SwiftUI/View/minimizesTabBar(_:)``.
-    ///     Defaults to a fresh, non-collapsing instance.
-    ///   - style: Visual configuration. Defaults to ``FloatingTabBarStyle/default``.
     public init(
         selection: Binding<ID>,
         tabs: [FloatingTabItem<ID>],

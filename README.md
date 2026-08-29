@@ -1,6 +1,6 @@
-# InstagramFloatingTabBar
+# MercuryFloatingTabBar
 
-An Instagram-style **floating tab bar** for SwiftUI. It renders your tabs inside a
+A modern **floating tab bar** for SwiftUI. It renders your tabs inside a
 capsule that floats above your content and can automatically shrink into a
 compact, icon-only pill as the user scrolls.
 
@@ -35,17 +35,17 @@ repository's URL, or add it to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/erdncyz/InstagramFloatingTabBar.git", from: "1.0.0")
+    .package(url: "https://github.com/erdncyz/MercuryFloatingTabBar.git", from: "1.0.0")
 ]
 ```
 
-Then add `"InstagramFloatingTabBar"` to your target's dependencies.
+Then add `"MercuryFloatingTabBar"` to your target's dependencies.
 
 ## Usage
 
 ```swift
 import SwiftUI
-import InstagramFloatingTabBar
+import MercuryFloatingTabBar
 
 enum Tab: Hashable { case home, search, reels, profile }
 

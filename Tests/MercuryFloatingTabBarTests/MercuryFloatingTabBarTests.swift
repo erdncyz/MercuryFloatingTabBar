@@ -1,6 +1,6 @@
 import XCTest
 import SwiftUI
-@testable import InstagramFloatingTabBar
+@testable import MercuryFloatingTabBar
 
 final class TabBarScrollStateTests: XCTestCase {
 

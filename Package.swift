@@ -1,24 +1,23 @@
-// swift-tools-version: 5.9
 import PackageDescription
 
 let package = Package(
-    name: "InstagramFloatingTabBar",
+    name: "MercuryFloatingTabBar",
     platforms: [
         .iOS(.v16)
     ],
     products: [
         .library(
-            name: "InstagramFloatingTabBar",
-            targets: ["InstagramFloatingTabBar"]
+            name: "MercuryFloatingTabBar",
+            targets: ["MercuryFloatingTabBar"]
         )
     ],
     targets: [
         .target(
-            name: "InstagramFloatingTabBar"
+            name: "MercuryFloatingTabBar"
         ),
         .testTarget(
-            name: "InstagramFloatingTabBarTests",
-            dependencies: ["InstagramFloatingTabBar"]
+            name: "MercuryFloatingTabBarTests",
+            dependencies: ["MercuryFloatingTabBar"]
         )
     ]
 )
