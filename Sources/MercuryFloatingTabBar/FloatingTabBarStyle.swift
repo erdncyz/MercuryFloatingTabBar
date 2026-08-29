@@ -44,7 +44,7 @@ public struct FloatingTabBarStyle {
     /// The animation used when the bar expands or collapses.
     public var compactAnimation: Animation
 
-    /// The animation used when the bar expands after upward scrolling or becoming idle.
+    /// The animation used when the bar expands after upward scrolling.
     public var expandAnimation: Animation
 
     public init(

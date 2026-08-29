@@ -1,112 +1,365 @@
 # MercuryFloatingTabBar
 
-A modern **floating tab bar** for SwiftUI. It renders your tabs inside a
-capsule that floats above your content and can automatically shrink into a
-compact, icon-only pill as the user scrolls.
+[Türkçe dokümantasyon](README_TR.md)
 
-The component is fully generic and framework-agnostic — tabs, colors and icons
-are all injected by you, so there are **no asset-catalog or design-system
-dependencies**.
+A customizable floating tab bar for SwiftUI. It displays tabs in a floating
+capsule, supports native Liquid Glass on iOS 26+, and can smoothly collapse to
+an icon-only pill while the user scrolls.
+
+## What it looks like
+
+| State | Expected appearance |
+| --- | --- |
+| Expanded | A wide floating capsule containing each tab's icon and optional title. |
+| Compact | A smaller centered pill containing icons only. |
+| Scrolling down | Collapses after the configured downward travel distance. |
+| Scrolling up | Expands after the configured upward travel distance. |
+| Scrolling stops | Keeps its current state; it does not expand or collapse automatically. |
+
+On iPad, the expanded bar is capped at 440 points and icons receive a small
+size adjustment so the component does not become excessively wide.
 
 ## Features
 
-- 🫧 Floating capsule tab bar with a modern look
-- 📜 Optional *minimize-on-scroll* behaviour (iOS 18+)
-- 🧊 Automatic Liquid Glass background on iOS 26+, `.ultraThinMaterial` fallback
-- 🎨 Fully themeable via `FloatingTabBarStyle`
-- 🖼️ Works with SF Symbols or your own `Image` assets
-- 🧩 Generic over any `Hashable` tab identifier
-- ✅ Zero third-party dependencies
+- Native Liquid Glass on iOS 26+
+- Automatic `.ultraThinMaterial` fallback on iOS 16–25
+- Configurable selected and unselected colors
+- Configurable background tint, border, shadow, icon size, and title font
+- `.regular` and `.clear` Liquid Glass appearances
+- SF Symbols and custom asset images
+- Optional titles globally or per tab
+- Smooth, customizable collapse and expansion animations
+- Direction-aware minimize-on-scroll behavior on iOS 18+
+- Generic tab identifiers using any `Hashable` type
+- No third-party dependencies
 
 ## Requirements
 
 - iOS 16.0+
 - Swift 5.9+
+- Xcode with the iOS 26 SDK (required to compile the Liquid Glass API)
 
-> The minimize-on-scroll modifier requires iOS 18+ and the Liquid Glass
-> background requires iOS 26+; both degrade gracefully on older versions.
+| Capability | Availability |
+| --- | --- |
+| Floating tab bar | iOS 16+ |
+| Minimize on scroll | iOS 18+ |
+| Native Liquid Glass | iOS 26+ |
+| Material fallback | iOS 16–25 |
+
+The package compiles for iOS 16+. Newer visual APIs are guarded by availability
+checks and degrade gracefully on older versions.
 
 ## Installation
 
-### Swift Package Manager
+### Add the package in Xcode
 
-Add the package in Xcode via **File → Add Package Dependencies…** using this
-repository's URL, or add it to your `Package.swift`:
+1. Open your app project in Xcode.
+2. Select **File → Add Package Dependencies…**.
+3. Paste this repository URL:
+
+   ```text
+   https://github.com/erdncyz/MercuryFloatingTabBar.git
+   ```
+
+4. For **Dependency Rule**, select **Up to Next Major Version**.
+5. Enter `1.0.0` as the minimum version.
+6. Select your application target and click **Add Package**.
+7. Add `import MercuryFloatingTabBar` in the Swift files where you use it.
+
+### Add the package in `Package.swift`
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/erdncyz/MercuryFloatingTabBar.git", from: "1.0.0")
+    .package(
+        url: "https://github.com/erdncyz/MercuryFloatingTabBar.git",
+        from: "1.0.0"
+    )
+],
+targets: [
+    .target(
+        name: "YourApp",
+        dependencies: ["MercuryFloatingTabBar"]
+    )
 ]
 ```
 
-Then add `"MercuryFloatingTabBar"` to your target's dependencies.
+### Update the package
 
-Xcode can discover newer compatible releases through the repository's semantic
-version tags. Use **File → Packages → Update to Latest Package Versions** to
-update an installed package.
+In Xcode, select **File → Packages → Update to Latest Package Versions**.
+With the `from: "1.0.0"` rule, Xcode can install compatible `1.x.x` releases.
+A future `2.0.0` release must be selected explicitly because it may contain
+breaking API changes.
 
-## Usage
+## Complete integration example
+
+The same `TabBarScrollState` instance must be attached to the scroll view and
+passed to `FloatingTabBar`.
 
 ```swift
 import SwiftUI
 import MercuryFloatingTabBar
 
-enum Tab: Hashable { case home, search, reels, profile }
+enum AppTab: Hashable {
+    case home
+    case search
+    case favorites
+    case profile
+}
 
 struct ContentView: View {
-    @State private var selection: Tab = .home
-    @StateObject private var scrollState = TabBarScrollState()
+    @State private var selection: AppTab = .home
+    @StateObject private var tabBarScrollState = TabBarScrollState()
 
-    private let tabs: [FloatingTabItem<Tab>] = [
-        FloatingTabItem(id: .home,    title: "Home",    systemImage: "house",           selectedSystemImage: "house.fill"),
-        FloatingTabItem(id: .search,  title: "Search",  systemImage: "magnifyingglass"),
-        FloatingTabItem(id: .reels,   title: "Reels",   systemImage: "play.rectangle",  selectedSystemImage: "play.rectangle.fill"),
-        FloatingTabItem(id: .profile, title: "Profile", systemImage: "person",          selectedSystemImage: "person.fill")
+    private let tabs: [FloatingTabItem<AppTab>] = [
+        FloatingTabItem(
+            id: .home,
+            title: "Home",
+            systemImage: "house",
+            selectedSystemImage: "house.fill"
+        ),
+        FloatingTabItem(
+            id: .search,
+            title: "Search",
+            systemImage: "magnifyingglass"
+        ),
+        FloatingTabItem(
+            id: .favorites,
+            title: "Favorites",
+            systemImage: "heart",
+            selectedSystemImage: "heart.fill"
+        ),
+        FloatingTabItem(
+            id: .profile,
+            title: "Profile",
+            systemImage: "person",
+            selectedSystemImage: "person.fill"
+        )
     ]
+
+    private let tabBarStyle = FloatingTabBarStyle(
+        selectedColor: .white,
+        unselectedColor: .white.opacity(0.55),
+        backgroundColor: .indigo.opacity(0.24),
+        borderColor: .white.opacity(0.16),
+        borderWidth: 1,
+        shadowColor: .black.opacity(0.3),
+        shadowRadius: 16,
+        iconSize: 26,
+        titleFont: .system(size: 10, weight: .medium),
+        showsTitles: true,
+        usesLiquidGlassWhenAvailable: true,
+        liquidGlassStyle: .regular
+    )
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ScrollView {
-                // your content
-            }
-            .minimizesTabBar(scrollState) // shrinks the bar while scrolling (iOS 18+)
+            tabContent
+                .minimizesTabBar(tabBarScrollState)
 
-            FloatingTabBar(selection: $selection, tabs: tabs, scrollState: scrollState)
+            FloatingTabBar(
+                selection: $selection,
+                tabs: tabs,
+                scrollState: tabBarScrollState,
+                style: tabBarStyle
+            )
+            .padding(.bottom, 8)
+        }
+    }
+
+    private var tabContent: some View {
+        ScrollView {
+            LazyVStack(spacing: 16) {
+                ForEach(0..<40, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 18)
+                        .fill(.indigo.opacity(0.12))
+                        .frame(height: 120)
+                        .overlay(Text("Row \(index)"))
+                }
+            }
+            .padding(16)
+            .padding(.bottom, 110)
         }
     }
 }
 ```
 
-### Using your own image assets
+If you do not need scroll minimization, omit `.minimizesTabBar(...)` and the
+`scrollState` argument:
+
+```swift
+FloatingTabBar(selection: $selection, tabs: tabs, style: tabBarStyle)
+```
+
+## Creating tab items
+
+### SF Symbols
 
 ```swift
 FloatingTabItem(
-    id: Tab.home,
+    id: AppTab.home,
     title: "Home",
-    icon: Image("HomeIcon"),
-    selectedIcon: Image("HomeIconFilled")
+    systemImage: "house",
+    selectedSystemImage: "house.fill"
 )
 ```
 
-Icons are rendered in template mode and tinted with the style's
-`selectedColor` / `unselectedColor`.
+`selectedSystemImage` is optional. When omitted, the same symbol is used for
+selected and unselected states.
 
-## Theming
+### Custom image assets
 
-Pass a `FloatingTabBarStyle` to customise colors, fonts, icon size and the
-background treatment. `backgroundColor` tints Liquid Glass on iOS 26+ and the
-material fallback on older versions:
+Add images to your app's asset catalog, then pass them as SwiftUI `Image`
+values:
+
+```swift
+FloatingTabItem(
+    id: AppTab.profile,
+    title: "Profile",
+    icon: Image("profile-outline"),
+    selectedIcon: Image("profile-filled")
+)
+```
+
+Icons use template rendering. Their colors come from `selectedColor` and
+`unselectedColor`, so monochrome template assets produce the best result.
+
+### Icon-only tabs
+
+Hide every title with the style:
+
+```swift
+let style = FloatingTabBarStyle(showsTitles: false)
+```
+
+Or omit the title for one specific item:
+
+```swift
+FloatingTabItem(id: AppTab.search, systemImage: "magnifyingglass")
+```
+
+## Colors and styling
+
+Every visual option is available through `FloatingTabBarStyle`.
+
+| Property | Default | Effect |
+| --- | --- | --- |
+| `selectedColor` | Light gray | Selected icon and title color. |
+| `unselectedColor` | Gray | Unselected icon and title color. |
+| `backgroundColor` | `.clear` | Tints Liquid Glass on iOS 26+ and overlays the material fallback on older iOS versions. |
+| `borderColor` | Subtle white | Fallback capsule border color on iOS 16–25. |
+| `borderWidth` | `1` | Fallback capsule border width. |
+| `shadowColor` | Black at 35% | Fallback shadow color. |
+| `shadowRadius` | `16` | Fallback shadow softness. |
+| `iconSize` | `26` | Icon width and height in points. |
+| `titleFont` | 10 pt medium | Tab title font. |
+| `showsTitles` | `true` | Shows titles while expanded. Compact mode is always icon-only. |
+| `usesLiquidGlassWhenAvailable` | `true` | Uses native Liquid Glass on iOS 26+. |
+| `liquidGlassStyle` | `.regular` | Selects `.regular` or `.clear` glass. |
+| `compactAnimation` | Smooth spring | Animation used while collapsing. |
+| `expandAnimation` | Slower smooth spring | Animation used while expanding. |
+
+Use translucent background colors for natural-looking glass. Fully opaque
+colors can hide much of the material or glass character.
+
+### Dark neutral glass
+
+Expected result: a neutral dark translucent capsule, bright selected content,
+and subdued unselected content.
 
 ```swift
 let style = FloatingTabBarStyle(
     selectedColor: .white,
-    unselectedColor: .gray,
-    backgroundColor: .blue.opacity(0.22),
-    iconSize: 28,
-    titleFont: .system(size: 11, weight: .medium),
-    showsTitles: true,
-    usesLiquidGlassWhenAvailable: true,
-    liquidGlassStyle: .regular, // or .clear
+    unselectedColor: .white.opacity(0.5),
+    backgroundColor: .black.opacity(0.18),
+    liquidGlassStyle: .regular
+)
+```
+
+### Colored glass
+
+Expected result: a blue-tinted glass capsule. Content behind the bar remains
+visible and contributes to the glass appearance.
+
+```swift
+let style = FloatingTabBarStyle(
+    selectedColor: .white,
+    unselectedColor: .white.opacity(0.6),
+    backgroundColor: .blue.opacity(0.25),
+    liquidGlassStyle: .regular
+)
+```
+
+### Light and highly transparent glass
+
+Expected result: a lighter surface with more of the underlying content visible.
+This works best over colorful or image-based content.
+
+```swift
+let style = FloatingTabBarStyle(
+    selectedColor: .primary,
+    unselectedColor: .secondary,
+    backgroundColor: .white.opacity(0.08),
+    liquidGlassStyle: .clear
+)
+```
+
+### Disable Liquid Glass
+
+This forces the material fallback on every supported iOS version:
+
+```swift
+let style = FloatingTabBarStyle(
+    backgroundColor: .purple.opacity(0.2),
+    usesLiquidGlassWhenAvailable: false
+)
+```
+
+## Liquid Glass behavior
+
+| Configuration | iOS 26+ appearance | iOS 16–25 appearance |
+| --- | --- | --- |
+| `.regular` | More pronounced refraction and a denser frosted-glass look. | `.ultraThinMaterial` fallback. |
+| `.clear` | Lighter and more transparent; background content is more visible. | `.ultraThinMaterial` fallback. |
+| `backgroundColor` | Applied as the native glass tint. | Drawn as a translucent color over the material. |
+| Liquid Glass disabled | `.ultraThinMaterial` fallback. | `.ultraThinMaterial` fallback. |
+
+Liquid Glass is rendered by the operating system, so its exact brightness,
+refraction, and contrast adapt to the content behind the bar, the current color
+scheme, accessibility settings, and the iOS version.
+
+## Minimize-on-scroll behavior
+
+```swift
+@StateObject private var scrollState = TabBarScrollState(
+    expandThreshold: 4,
+    collapseThreshold: 24,
+    upwardExpansionDistance: 6
+)
+```
+
+- `expandThreshold`: Re-expands the bar near the top of the scroll view.
+- `collapseThreshold`: Downward travel required to collapse the expanded bar.
+- `upwardExpansionDistance`: Upward travel required to expand the compact bar.
+- When scrolling stops, the current state is preserved.
+- Small direction changes reset accumulated travel and help prevent flicker.
+
+Attach the modifier to the actual `ScrollView` or `List`, not to an unrelated
+parent view:
+
+```swift
+ScrollView {
+    content
+}
+.minimizesTabBar(scrollState)
+```
+
+Minimize-on-scroll uses iOS 18 scroll geometry APIs. On iOS 16 and 17, the
+modifier safely leaves the bar expanded.
+
+## Custom animations
+
+```swift
+let style = FloatingTabBarStyle(
     compactAnimation: .spring(
         response: 0.48,
         dampingFraction: 0.88,
@@ -118,60 +371,64 @@ let style = FloatingTabBarStyle(
         blendDuration: 0.2
     )
 )
-
-FloatingTabBar(selection: $selection, tabs: tabs, scrollState: scrollState, style: style)
 ```
 
-Use `showsTitles: false` for an always icon-only bar. You can also omit a title
-for an individual item:
+Increase `response` for a slower transition. Increase `dampingFraction` toward
+`1` to reduce bounce.
+
+## Troubleshooting
+
+### The bar does not collapse
+
+- Confirm the device runs iOS 18 or later.
+- Attach `.minimizesTabBar(scrollState)` directly to the scrolling view.
+- Pass the exact same `scrollState` instance to `FloatingTabBar`.
+- Ensure the content is tall enough to scroll.
+
+### Liquid Glass is not visible
+
+- Native Liquid Glass requires iOS 26 or later.
+- Confirm `usesLiquidGlassWhenAvailable` is `true`.
+- Use `.regular` for a more visible effect.
+- Place visual content behind the bar; glass is subtle over a flat background.
+- Avoid a fully opaque `backgroundColor`.
+
+### The background color is too strong
+
+Use a lower opacity, commonly between `0.08` and `0.30`:
 
 ```swift
-FloatingTabItem(id: Tab.home, systemImage: "house")
+backgroundColor: .indigo.opacity(0.18)
 ```
 
-## Minimize-on-scroll
+### Custom icons lose their original colors
 
-`TabBarScrollState` drives the compact layout. Share a single instance between
-the bar and your scrollable content:
+This is expected because icons use template rendering. Use monochrome assets
+and control their tint with `selectedColor` and `unselectedColor`.
 
-```swift
-@StateObject private var scrollState = TabBarScrollState(
-    expandThreshold: 4,   // scroll offset below which the bar re-expands
-    collapseThreshold: 24, // scroll offset above which the bar collapses
-    upwardExpansionDistance: 6 // upward travel that re-expands the bar
-)
-```
-
-While compact, the bar expands after enough upward movement. When scrolling
-comes to rest, the bar keeps its current state instead of changing on its own.
-
-Attach `.minimizesTabBar(scrollState)` to the `ScrollView` (or `List`) and pass
-the same `scrollState` to the `FloatingTabBar`. If you don't need this
-behaviour, simply omit the `scrollState` argument.
-
-## API Overview
+## API overview
 
 | Type | Purpose |
 | --- | --- |
-| `FloatingTabBar` | The floating capsule tab bar view. |
-| `FloatingTabItem` | Describes a single tab (id, title, icons). |
-| `FloatingTabBarStyle` | Visual configuration (colors, fonts, background). |
-| `TabBarScrollState` | Observable state powering minimize-on-scroll. |
-| `View.minimizesTabBar(_:)` | Modifier that feeds scroll offset into the state. |
+| `FloatingTabBar` | Floating capsule view and selection binding. |
+| `FloatingTabItem` | Tab identifier, optional title, and normal/selected icons. |
+| `FloatingTabBarStyle` | Colors, typography, Liquid Glass, and animations. |
+| `FloatingTabBarLiquidGlassStyle` | `.regular` and `.clear` glass choices. |
+| `TabBarScrollState` | Direction-aware compact/expanded state. |
+| `View.minimizesTabBar(_:)` | Connects scroll geometry to the state. |
+
+## Versioning and releases
+
+MercuryFloatingTabBar follows semantic versioning:
+
+- Patch (`1.0.1`) for backward-compatible bug fixes.
+- Minor (`1.1.0`) for backward-compatible features.
+- Major (`2.0.0`) for breaking API changes.
+
+Maintainers can publish a release from **Actions → Release → Run workflow** by
+selecting `patch`, `minor`, or `major`. Normal commits do not automatically
+publish a new package version.
 
 ## License
 
 Released under the MIT License. See [LICENSE](LICENSE).
-
-## Releasing
-
-Stable versions follow semantic versioning:
-
-- **Patch** (`1.0.1`) for backward-compatible bug fixes.
-- **Minor** (`1.1.0`) for backward-compatible features.
-- **Major** (`2.0.0`) for breaking API changes.
-
-After pushing release-ready changes to `main`, open the repository's
-**Actions → Release → Run workflow**, then select `patch`, `minor`, or `major`.
-The workflow calculates the next version, pushes its Git tag, and creates a
-GitHub Release with generated release notes.
