@@ -17,7 +17,7 @@ public struct FloatingTabItem<ID: Hashable>: Identifiable {
 
     public init(
         id: ID,
-        title: String,
+        title: String = "",
         icon: Image,
         selectedIcon: Image? = nil
     ) {
@@ -29,7 +29,7 @@ public struct FloatingTabItem<ID: Hashable>: Identifiable {
 
     public init(
         id: ID,
-        title: String,
+        title: String = "",
         systemImage: String,
         selectedSystemImage: String? = nil
     ) {

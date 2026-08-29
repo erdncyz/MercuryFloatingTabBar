@@ -15,15 +15,62 @@ public final class TabBarScrollState: ObservableObject {
 
     private let collapseThreshold: CGFloat
 
-    public init(expandThreshold: CGFloat = 4, collapseThreshold: CGFloat = 24) {
+    private let upwardExpansionDistance: CGFloat
+
+    private var lastOffset: CGFloat?
+
+    private var upwardTravel: CGFloat = 0
+
+    private var downwardTravel: CGFloat = 0
+
+    public init(
+        expandThreshold: CGFloat = 4,
+        collapseThreshold: CGFloat = 24,
+        upwardExpansionDistance: CGFloat = 6
+    ) {
         self.expandThreshold = expandThreshold
         self.collapseThreshold = collapseThreshold
+        self.upwardExpansionDistance = max(0, upwardExpansionDistance)
     }
 
     public func update(offset: CGFloat) {
-        let shouldCompact = isCompact ? offset > expandThreshold : offset > collapseThreshold
-        guard shouldCompact != isCompact else { return }
-        isCompact = shouldCompact
+        defer { lastOffset = offset }
+
+        guard let lastOffset else {
+            self.lastOffset = offset
+            downwardTravel = max(0, offset)
+            if downwardTravel >= collapseThreshold {
+                setCompact(true)
+            }
+            return
+        }
+
+        if offset <= expandThreshold {
+            setCompact(false)
+            return
+        }
+
+        let delta = offset - lastOffset
+        if delta < 0 {
+            downwardTravel = 0
+            upwardTravel += -delta
+            if isCompact, upwardTravel >= upwardExpansionDistance {
+                setCompact(false)
+            }
+        } else if delta > 0 {
+            upwardTravel = 0
+            downwardTravel += delta
+            if !isCompact, downwardTravel >= collapseThreshold {
+                setCompact(true)
+            }
+        }
+    }
+
+    private func setCompact(_ compact: Bool) {
+        guard compact != isCompact else { return }
+        upwardTravel = 0
+        downwardTravel = 0
+        isCompact = compact
     }
 }
 

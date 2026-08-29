@@ -15,16 +15,58 @@ final class TabBarScrollStateTests: XCTestCase {
         XCTAssertTrue(state.isCompact, "Should collapse once past the collapse threshold")
     }
 
-    func testExpandsAfterDroppingBelowExpandThreshold() {
-        let state = TabBarScrollState(expandThreshold: 4, collapseThreshold: 24)
+    func testExpandsAfterScrollingUpFarEnough() {
+        let state = TabBarScrollState(
+            expandThreshold: 4,
+            collapseThreshold: 24,
+            upwardExpansionDistance: 14
+        )
         state.update(offset: 30)
         XCTAssertTrue(state.isCompact)
 
-        state.update(offset: 5)
-        XCTAssertTrue(state.isCompact, "Should stay compact until below the expand threshold")
+        state.update(offset: 20)
+        XCTAssertTrue(state.isCompact, "Should stay compact during a small upward movement")
 
-        state.update(offset: 2)
-        XCTAssertFalse(state.isCompact, "Should expand once below the expand threshold")
+        state.update(offset: 15)
+        XCTAssertFalse(state.isCompact, "Should expand after enough upward movement")
+    }
+
+    func testStaysExpandedAtDeepOffsetUntilUserScrollsDownAgain() {
+        let state = TabBarScrollState(
+            collapseThreshold: 24,
+            upwardExpansionDistance: 14
+        )
+
+        state.update(offset: 0)
+        state.update(offset: 100)
+        XCTAssertTrue(state.isCompact)
+
+        state.update(offset: 80)
+        XCTAssertFalse(state.isCompact)
+
+        state.update(offset: 79)
+        state.update(offset: 78)
+        XCTAssertFalse(
+            state.isCompact,
+            "Remaining far from the top must not immediately collapse the bar again"
+        )
+
+        state.update(offset: 90)
+        XCTAssertFalse(state.isCompact, "A small downward movement should not collapse the bar")
+
+        state.update(offset: 103)
+        XCTAssertTrue(state.isCompact, "Enough new downward travel should collapse the bar")
+    }
+
+    func testStateDoesNotChangeWithoutScrollUpdates() {
+        let state = TabBarScrollState()
+        state.update(offset: 0)
+        state.update(offset: 30)
+        XCTAssertTrue(state.isCompact)
+
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+
+        XCTAssertTrue(state.isCompact, "Stopping should preserve the current state")
     }
 }
 
@@ -44,5 +86,28 @@ final class FloatingTabItemTests: XCTestCase {
         )
         XCTAssertEqual(item.id, "search")
         XCTAssertEqual(item.title, "Search")
+    }
+
+    func testTitleIsOptional() {
+        let item = FloatingTabItem(id: "home", systemImage: "house")
+        XCTAssertEqual(item.title, "")
+    }
+}
+
+final class FloatingTabBarStyleTests: XCTestCase {
+
+    func testTitlesCanBeHiddenAndLiquidGlassStyleSelected() {
+        let style = FloatingTabBarStyle(
+            showsTitles: false,
+            liquidGlassStyle: .clear
+        )
+
+        XCTAssertFalse(style.showsTitles)
+        switch style.liquidGlassStyle {
+        case .clear:
+            break
+        case .regular:
+            XCTFail("Expected the clear Liquid Glass style")
+        }
     }
 }

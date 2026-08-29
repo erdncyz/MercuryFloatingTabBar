@@ -44,7 +44,10 @@ public struct FloatingTabBar<ID: Hashable>: View {
         .background(barBackground)
         .frame(maxWidth: expandedMaxWidth)
         .padding(.horizontal, 16)
-        .animation(.spring(response: 0.32, dampingFraction: 0.9), value: isCompact)
+        .animation(
+            isCompact ? style.compactAnimation : style.expandAnimation,
+            value: isCompact
+        )
         .animation(.easeInOut(duration: 0.25), value: tabs.count)
     }
 
@@ -65,7 +68,7 @@ public struct FloatingTabBar<ID: Hashable>: View {
                     .frame(width: iconSize, height: iconSize)
                     .foregroundStyle(isSelected ? style.selectedColor : style.unselectedColor)
 
-                if !isCompact {
+                if style.showsTitles, !tab.title.isEmpty, !isCompact {
                     Text(tab.title)
                         .font(style.titleFont)
                         .fontWeight(isSelected ? .semibold : .medium)
@@ -73,7 +76,11 @@ public struct FloatingTabBar<ID: Hashable>: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .multilineTextAlignment(.center)
-                        .transition(.opacity)
+                        .transition(
+                            .opacity.combined(
+                                with: .scale(scale: 0.92, anchor: .top)
+                            )
+                        )
                 }
             }
             .frame(maxWidth: isCompact ? nil : .infinity)
@@ -89,15 +96,29 @@ public struct FloatingTabBar<ID: Hashable>: View {
         if #available(iOS 26.0, *), style.usesLiquidGlassWhenAvailable {
             Capsule()
                 .fill(Color.clear)
-                .glassEffect(.regular, in: Capsule())
+                .glassEffect(liquidGlass, in: Capsule())
         } else {
             Capsule()
                 .fill(.ultraThinMaterial)
                 .overlay(
                     Capsule()
+                        .fill(style.backgroundColor)
+                )
+                .overlay(
+                    Capsule()
                         .strokeBorder(style.borderColor, lineWidth: style.borderWidth)
                 )
                 .shadow(color: style.shadowColor, radius: style.shadowRadius, x: 0, y: 6)
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private var liquidGlass: Glass {
+        switch style.liquidGlassStyle {
+        case .regular:
+            return .regular.tint(style.backgroundColor)
+        case .clear:
+            return .clear.tint(style.backgroundColor)
         }
     }
 }
