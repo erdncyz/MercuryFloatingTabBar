@@ -52,6 +52,15 @@ kontrolleriyle korunur ve eski sürümlerde uygun fallback otomatik kullanılır
 
 ## Kurulum
 
+### Demo uygulamasını simülatörde çalıştırma
+
+Repository kökündeki `Package.swift` bir kütüphane tanımlar; tek başına
+simülatöre kurulabilen bir uygulama üretmez. Çalışan örneği görmek için
+repository kökündeki `MercuryFloatingTabBar.xcworkspace` dosyasını Xcode ile
+açın,
+`MercuryFloatingTabBarDemo` scheme'ini ve bir iOS simülatörünü seçip Run'a
+basın.
+
 ### Xcode ile paketi ekleme
 
 1. Uygulama projenizi Xcode'da açın.
