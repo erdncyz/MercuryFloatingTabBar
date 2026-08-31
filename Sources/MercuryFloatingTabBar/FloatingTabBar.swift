@@ -29,9 +29,9 @@ public struct FloatingTabBar<ID: Hashable>: View {
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    private var iconSize: CGFloat { isPad ? style.iconSize + 4 : style.iconSize }
+    private var iconSize: CGFloat { style.iconSize }
 
-    private var expandedMaxWidth: CGFloat? { isPad ? 440 : nil }
+    private let expandedMaxWidth: CGFloat = 358
 
     public var body: some View {
         HStack(spacing: isCompact ? (isPad ? 18 : 10) : 0) {
@@ -153,10 +153,16 @@ private enum PreviewTab: Hashable { case home, search, reels, profile }
                                         .foregroundStyle(.white.opacity(0.6))
                                 )
                         }
+
+                        Color.clear
+                            .frame(height: 120)
+
+                        Color.clear
+                            .frame(height: 1)
+                            .tabBarBottomAnchor(scrollState)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
-                    .padding(.bottom, 120)
                 }
                 .minimizesTabBar(scrollState)
 

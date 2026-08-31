@@ -340,6 +340,7 @@ scheme, accessibility settings, and the iOS version.
 - `expandThreshold`: Re-expands the bar near the top of the scroll view.
 - `collapseThreshold`: Downward travel required to collapse the expanded bar.
 - `upwardExpansionDistance`: Upward travel required to expand the compact bar.
+- At the bottom of the scroll view, the bar expands with the configured transition and stays expanded.
 - When scrolling stops, the current state is preserved.
 - Small direction changes reset accumulated travel and help prevent flicker.
 
@@ -348,10 +349,20 @@ parent view:
 
 ```swift
 ScrollView {
-    content
+    LazyVStack {
+        content
+
+        Color.clear
+            .frame(height: 1)
+            .tabBarBottomAnchor(scrollState)
+    }
 }
 .minimizesTabBar(scrollState)
 ```
+
+Using `tabBarBottomAnchor(_:)` on the final content element makes its visibility
+the authoritative bottom signal and prevents elastic overscroll from toggling
+the tab bar.
 
 Minimize-on-scroll uses iOS 18 scroll geometry APIs. On iOS 16 and 17, the
 modifier safely leaves the bar expanded.

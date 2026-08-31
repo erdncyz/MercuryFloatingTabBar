@@ -68,6 +68,33 @@ final class TabBarScrollStateTests: XCTestCase {
 
         XCTAssertTrue(state.isCompact, "Stopping should preserve the current state")
     }
+
+    func testBottomAnchorKeepsBarExpanded() {
+        let state = TabBarScrollState(collapseThreshold: 1)
+        state.update(offset: 10)
+        XCTAssertTrue(state.isCompact)
+
+        state.setBottomAnchorVisible(true)
+        state.update(offset: 20)
+        state.update(offset: 30)
+
+        XCTAssertFalse(state.isCompact)
+        XCTAssertTrue(state.isAtScrollBottom)
+    }
+
+    func testBarCompactsAfterBottomAnchorLeavesAndScrollsDown() {
+        let state = TabBarScrollState(collapseThreshold: 24)
+        state.update(offset: 30)
+        state.setBottomAnchorVisible(true)
+        XCTAssertFalse(state.isCompact)
+
+        state.setBottomAnchorVisible(false)
+        state.update(offset: 20)
+        state.update(offset: 21)
+
+        XCTAssertTrue(state.isCompact)
+        XCTAssertFalse(state.isAtScrollBottom)
+    }
 }
 
 final class FloatingTabItemTests: XCTestCase {

@@ -351,6 +351,7 @@ iOS sürümüne göre otomatik uyarlanır.
 - `expandThreshold`: Scroll view'ın üst kısmına yaklaşınca barı büyütür.
 - `collapseThreshold`: Geniş barı küçültmek için gereken aşağı hareket mesafesi.
 - `upwardExpansionDistance`: Kompakt barı büyütmek için gereken yukarı hareket mesafesi.
+- Scroll view'ın en altında bar ayarlanan geçişle genişler ve geniş kalır.
 - Scroll durunca bar mevcut durumunu korur.
 - Küçük yön değişikliklerinde biriken mesafe sıfırlanarak titreme önlenir.
 
@@ -359,10 +360,20 @@ Modifier'ı ilgisiz bir parent'a değil, doğrudan gerçek `ScrollView` veya `Li
 
 ```swift
 ScrollView {
-    content
+    LazyVStack {
+        content
+
+        Color.clear
+            .frame(height: 1)
+            .tabBarBottomAnchor(scrollState)
+    }
 }
 .minimizesTabBar(scrollState)
 ```
+
+Son içerik elemanında `tabBarBottomAnchor(_:)` kullanıldığında bu elemanın
+görünürlüğü kesin alt sınır sinyali olur; elastik overscroll tab bar durumunu
+değiştiremez.
 
 Scroll davranışı iOS 18 scroll geometry API'lerini kullanır. iOS 16 ve 17'de
 modifier güvenli biçimde etkisiz kalır ve bar geniş görünümünü korur.

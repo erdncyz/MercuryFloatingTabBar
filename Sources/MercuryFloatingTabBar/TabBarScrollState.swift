@@ -11,6 +11,8 @@ public final class TabBarScrollState: ObservableObject {
 
     @Published public private(set) var isCompact: Bool = false
 
+    @Published public private(set) var isAtScrollBottom: Bool = false
+
     private let expandThreshold: CGFloat
 
     private let collapseThreshold: CGFloat
@@ -22,6 +24,10 @@ public final class TabBarScrollState: ObservableObject {
     private var upwardTravel: CGFloat = 0
 
     private var downwardTravel: CGFloat = 0
+
+    private var isBottomAnchorVisible: Bool = false
+
+    private var compactsOnNextDownwardScroll: Bool = false
 
     public init(
         expandThreshold: CGFloat = 4,
@@ -36,17 +42,23 @@ public final class TabBarScrollState: ObservableObject {
     public func update(offset: CGFloat) {
         defer { lastOffset = offset }
 
+        if isBottomAnchorVisible {
+            setCompact(false)
+            return
+        }
+
+        if offset <= expandThreshold {
+            compactsOnNextDownwardScroll = false
+            setCompact(false)
+            return
+        }
+
         guard let lastOffset else {
             self.lastOffset = offset
             downwardTravel = max(0, offset)
             if downwardTravel >= collapseThreshold {
                 setCompact(true)
             }
-            return
-        }
-
-        if offset <= expandThreshold {
-            setCompact(false)
             return
         }
 
@@ -59,10 +71,28 @@ public final class TabBarScrollState: ObservableObject {
             }
         } else if delta > 0 {
             upwardTravel = 0
-            downwardTravel += delta
-            if !isCompact, downwardTravel >= collapseThreshold {
+            if compactsOnNextDownwardScroll {
+                compactsOnNextDownwardScroll = false
                 setCompact(true)
+            } else {
+                downwardTravel += delta
+                if !isCompact, downwardTravel >= collapseThreshold {
+                    setCompact(true)
+                }
             }
+        }
+    }
+
+    func setBottomAnchorVisible(_ isVisible: Bool) {
+        guard isBottomAnchorVisible != isVisible else { return }
+        isBottomAnchorVisible = isVisible
+        isAtScrollBottom = isVisible
+
+        if isVisible {
+            compactsOnNextDownwardScroll = false
+            setCompact(false)
+        } else {
+            compactsOnNextDownwardScroll = true
         }
     }
 
@@ -75,6 +105,21 @@ public final class TabBarScrollState: ObservableObject {
 }
 
 public extension View {
+
+    @ViewBuilder
+    func tabBarBottomAnchor(_ state: TabBarScrollState) -> some View {
+        if #available(iOS 18.0, *) {
+            self
+                .onDisappear {
+                    state.setBottomAnchorVisible(false)
+                }
+                .onScrollVisibilityChange(threshold: 0.5) { isVisible in
+                    state.setBottomAnchorVisible(isVisible)
+                }
+        } else {
+            self
+        }
+    }
 
     @ViewBuilder
     func minimizesTabBar(_ state: TabBarScrollState) -> some View {

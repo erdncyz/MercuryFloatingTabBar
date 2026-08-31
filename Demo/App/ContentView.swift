@@ -57,9 +57,15 @@ struct ContentView: View {
                                     .foregroundStyle(.white.opacity(0.8))
                             }
                     }
+
+                    Color.clear
+                        .frame(height: 110)
+
+                    Color.clear
+                        .frame(height: 1)
+                        .tabBarBottomAnchor(scrollState)
                 }
                 .padding(16)
-                .padding(.bottom, 110)
             }
             .minimizesTabBar(scrollState)
 
