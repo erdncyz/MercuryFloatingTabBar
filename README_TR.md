@@ -9,6 +9,10 @@ ikonlardan oluşan kompakt hale geçebilir.
 
 ## Nasıl görünür?
 
+| iPhone | iPad |
+| --- | --- |
+| <img src="Media/iphone-demo.gif" alt="iPhone üzerinde çalışan MercuryFloatingTabBar" width="220"> | <img src="Media/ipad-demo.gif" alt="iPad üzerinde çalışan MercuryFloatingTabBar" width="332"> |
+
 | Durum | Beklenen görünüm |
 | --- | --- |
 | Geniş | Her sekmenin ikonunu ve isteğe bağlı başlığını içeren geniş bir kapsül. |
@@ -17,8 +21,8 @@ ikonlardan oluşan kompakt hale geçebilir.
 | Yukarı kaydırma | Ayarlanan yukarı hareket mesafesinden sonra büyür. |
 | Kaydırma durduğunda | Mevcut durumunu korur; kendiliğinden büyümez veya küçülmez. |
 
-iPad'de geniş bar en fazla 440 point olur ve bileşenin gereğinden fazla
-genişlememesi için ikon boyutuna küçük bir iPad ayarı uygulanır.
+Landscape görünümde ve iPad'de geniş bar en fazla 358 point olur; böylece
+iPhone'un dikey görünümündeki oranlarını korur.
 
 ## Özellikler
 

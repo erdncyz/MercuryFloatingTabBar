@@ -8,6 +8,10 @@ an icon-only pill while the user scrolls.
 
 ## What it looks like
 
+| iPhone | iPad |
+| --- | --- |
+| <img src="Media/iphone-demo.gif" alt="MercuryFloatingTabBar running on iPhone" width="220"> | <img src="Media/ipad-demo.gif" alt="MercuryFloatingTabBar running on iPad" width="332"> |
+
 | State | Expected appearance |
 | --- | --- |
 | Expanded | A wide floating capsule containing each tab's icon and optional title. |
@@ -16,8 +20,8 @@ an icon-only pill while the user scrolls.
 | Scrolling up | Expands after the configured upward travel distance. |
 | Scrolling stops | Keeps its current state; it does not expand or collapse automatically. |
 
-On iPad, the expanded bar is capped at 440 points and icons receive a small
-size adjustment so the component does not become excessively wide.
+In landscape and on iPad, the expanded bar is capped at 358 points so it keeps
+the same proportions as the portrait iPhone presentation.
 
 ## Features
 
