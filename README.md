@@ -27,6 +27,7 @@ the same proportions as the portrait iPhone presentation.
 
 - Native Liquid Glass on iOS 26+
 - Automatic `.ultraThinMaterial` fallback on iOS 16–25
+- A fluid selected-tab indicator on iOS 26+ and a standard indicator on iOS 16–25
 - Configurable selected and unselected colors
 - Configurable background tint, border, shadow, icon size, and title font
 - `.regular` and `.clear` Liquid Glass appearances
@@ -143,6 +144,7 @@ struct ContentView: View {
     private let tabBarStyle = FloatingTabBarStyle(
         selectedColor: .white,
         unselectedColor: .white.opacity(0.55),
+        selectedIndicatorColor: .white.opacity(0.14),
         backgroundColor: .indigo.opacity(0.24),
         borderColor: .white.opacity(0.16),
         borderWidth: 1,
@@ -249,6 +251,7 @@ Every visual option is available through `FloatingTabBarStyle`.
 | --- | --- | --- |
 | `selectedColor` | Light gray | Selected icon and title color. |
 | `unselectedColor` | Gray | Unselected icon and title color. |
+| `selectedIndicatorColor` | 14% white | Tint of the selected tab's capsule indicator. |
 | `backgroundColor` | `.clear` | Tints Liquid Glass on iOS 26+ and overlays the material fallback on older iOS versions. |
 | `borderColor` | Subtle white | Fallback capsule border color on iOS 16–25. |
 | `borderWidth` | `1` | Fallback capsule border width. |

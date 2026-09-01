@@ -20,6 +20,9 @@ public struct FloatingTabBarStyle {
 
     public var unselectedColor: Color
 
+    /// The tint of the selected tab indicator.
+    public var selectedIndicatorColor: Color
+
     public var backgroundColor: Color
 
     public var borderColor: Color
@@ -50,6 +53,7 @@ public struct FloatingTabBarStyle {
     public init(
         selectedColor: Color = Color(white: 0.85),
         unselectedColor: Color = Color(white: 0.5),
+        selectedIndicatorColor: Color = .white.opacity(0.14),
         backgroundColor: Color = .clear,
         borderColor: Color = Color(white: 0.96).opacity(0.14),
         borderWidth: CGFloat = 1,
@@ -73,6 +77,7 @@ public struct FloatingTabBarStyle {
     ) {
         self.selectedColor = selectedColor
         self.unselectedColor = unselectedColor
+        self.selectedIndicatorColor = selectedIndicatorColor
         self.backgroundColor = backgroundColor
         self.borderColor = borderColor
         self.borderWidth = borderWidth

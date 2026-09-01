@@ -7,6 +7,8 @@ import SwiftUI
 
 public struct FloatingTabBar<ID: Hashable>: View {
 
+    @Namespace private var indicatorNamespace
+
     @Binding private var selection: ID
     private let tabs: [FloatingTabItem<ID>]
     private let style: FloatingTabBarStyle
@@ -34,21 +36,36 @@ public struct FloatingTabBar<ID: Hashable>: View {
     private let expandedMaxWidth: CGFloat = 358
 
     public var body: some View {
+        tabButtonsContainer
+            .padding(.horizontal, isCompact ? (isPad ? 14 : 10) : 6)
+            .padding(.vertical, isCompact ? (isPad ? 8 : 6) : 8)
+            .background(barBackground)
+            .frame(maxWidth: expandedMaxWidth)
+            .padding(.horizontal, 16)
+            .animation(
+                isCompact ? style.compactAnimation : style.expandAnimation,
+                value: isCompact
+            )
+            .animation(.easeInOut(duration: 0.25), value: tabs.count)
+    }
+
+    @ViewBuilder
+    private var tabButtonsContainer: some View {
+        if #available(iOS 26.0, *), style.usesLiquidGlassWhenAvailable {
+            GlassEffectContainer(spacing: 12) {
+                tabButtons
+            }
+        } else {
+            tabButtons
+        }
+    }
+
+    private var tabButtons: some View {
         HStack(spacing: isCompact ? (isPad ? 18 : 10) : 0) {
             ForEach(tabs) { tab in
                 tabButton(tab)
             }
         }
-        .padding(.horizontal, isCompact ? (isPad ? 14 : 10) : 6)
-        .padding(.vertical, isCompact ? (isPad ? 8 : 6) : 8)
-        .background(barBackground)
-        .frame(maxWidth: expandedMaxWidth)
-        .padding(.horizontal, 16)
-        .animation(
-            isCompact ? style.compactAnimation : style.expandAnimation,
-            value: isCompact
-        )
-        .animation(.easeInOut(duration: 0.25), value: tabs.count)
     }
 
     private func tabButton(_ tab: FloatingTabItem<ID>) -> some View {
@@ -71,14 +88,18 @@ public struct FloatingTabBar<ID: Hashable>: View {
                 if style.showsTitles, !tab.title.isEmpty, !isCompact {
                     Text(tab.title)
                         .font(style.titleFont)
-                        .fontWeight(isSelected ? .semibold : .medium)
                         .foregroundStyle(isSelected ? style.selectedColor : style.unselectedColor)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .multilineTextAlignment(.center)
                         .transition(
-                            .opacity.combined(
-                                with: .scale(scale: 0.92, anchor: .top)
+                            .asymmetric(
+                                insertion: .opacity.animation(
+                                    .easeOut(duration: 0.14).delay(0.14)
+                                ),
+                                removal: .opacity.animation(
+                                    .easeOut(duration: 0.08)
+                                )
                             )
                         )
                 }
@@ -86,9 +107,33 @@ public struct FloatingTabBar<ID: Hashable>: View {
             .frame(maxWidth: isCompact ? nil : .infinity)
             .padding(.vertical, isCompact ? (isPad ? 10 : 8) : 6)
             .padding(.horizontal, isCompact ? (isPad ? 10 : 8) : 4)
+            .background {
+                if isSelected {
+                    selectedIndicator
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var selectedIndicator: some View {
+        if #available(iOS 26.0, *), style.usesLiquidGlassWhenAvailable {
+            Capsule()
+                .fill(.clear)
+                .glassEffect(indicatorLiquidGlass, in: Capsule())
+                .glassEffectID("selected-tab-indicator", in: indicatorNamespace)
+                .glassEffectTransition(.matchedGeometry)
+        } else {
+            Capsule()
+                .fill(style.selectedIndicatorColor)
+                .matchedGeometryEffect(
+                    id: "selected-tab-indicator",
+                    in: indicatorNamespace
+                )
+        }
     }
 
     @ViewBuilder
@@ -119,6 +164,16 @@ public struct FloatingTabBar<ID: Hashable>: View {
             return .regular.tint(style.backgroundColor)
         case .clear:
             return .clear.tint(style.backgroundColor)
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private var indicatorLiquidGlass: Glass {
+        switch style.liquidGlassStyle {
+        case .regular:
+            return .regular.tint(style.selectedIndicatorColor).interactive()
+        case .clear:
+            return .clear.tint(style.selectedIndicatorColor).interactive()
         }
     }
 }

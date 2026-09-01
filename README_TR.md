@@ -28,6 +28,7 @@ iPhone'un dikey görünümündeki oranlarını korur.
 
 - iOS 26+ için doğal Liquid Glass
 - iOS 16–25 için otomatik `.ultraThinMaterial` fallback
+- iOS 26+ için akışkan, iOS 16–25 için normal seçili sekme göstergesi
 - Seçili ve seçili olmayan öğeler için ayrı renkler
 - Ayarlanabilir arka plan tonu, kenarlık, gölge, ikon boyutu ve yazı tipi
 - `.regular` ve `.clear` Liquid Glass görünümleri
@@ -153,6 +154,7 @@ struct ContentView: View {
     private let tabBarStyle = FloatingTabBarStyle(
         selectedColor: .white,
         unselectedColor: .white.opacity(0.55),
+        selectedIndicatorColor: .white.opacity(0.14),
         backgroundColor: .indigo.opacity(0.24),
         borderColor: .white.opacity(0.16),
         borderWidth: 1,
@@ -260,6 +262,7 @@ Tüm görsel ayarlar `FloatingTabBarStyle` üzerinden yapılır.
 | --- | --- | --- |
 | `selectedColor` | Açık gri | Seçili ikonun ve başlığın rengi. |
 | `unselectedColor` | Gri | Seçili olmayan ikonların ve başlıkların rengi. |
+| `selectedIndicatorColor` | %14 beyaz | Seçili sekmenin kapsül göstergesinin tonu. |
 | `backgroundColor` | `.clear` | iOS 26+ Liquid Glass tint rengi; eski iOS sürümlerinde material üzerine çizilen renk. |
 | `borderColor` | Hafif beyaz | iOS 16–25 fallback kapsülünün kenarlık rengi. |
 | `borderWidth` | `1` | Fallback kapsülünün kenarlık kalınlığı. |

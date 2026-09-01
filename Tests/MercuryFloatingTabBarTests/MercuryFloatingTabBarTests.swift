@@ -125,6 +125,7 @@ final class FloatingTabBarStyleTests: XCTestCase {
 
     func testTitlesCanBeHiddenAndLiquidGlassStyleSelected() {
         let style = FloatingTabBarStyle(
+            selectedIndicatorColor: .blue,
             showsTitles: false,
             liquidGlassStyle: .clear
         )
