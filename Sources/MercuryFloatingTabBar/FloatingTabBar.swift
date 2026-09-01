@@ -77,62 +77,70 @@ public struct FloatingTabBar<ID: Hashable>: View {
                 selection = tab.id
             }
         } label: {
-            VStack(spacing: 4) {
-                (isSelected ? tab.selectedIcon : tab.icon)
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: iconSize, height: iconSize)
-                    .foregroundStyle(isSelected ? style.selectedColor : style.unselectedColor)
-
-                if style.showsTitles, !tab.title.isEmpty, !isCompact {
-                    Text(tab.title)
-                        .font(style.titleFont)
-                        .foregroundStyle(isSelected ? style.selectedColor : style.unselectedColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .multilineTextAlignment(.center)
-                        .transition(
-                            .asymmetric(
-                                insertion: .opacity.animation(
-                                    .easeOut(duration: 0.14).delay(0.14)
-                                ),
-                                removal: .opacity.animation(
-                                    .easeOut(duration: 0.08)
-                                )
-                            )
-                        )
-                }
-            }
-            .frame(maxWidth: isCompact ? nil : .infinity)
-            .padding(.vertical, isCompact ? (isPad ? 10 : 8) : 6)
-            .padding(.horizontal, isCompact ? (isPad ? 10 : 8) : 4)
-            .background {
-                if isSelected {
-                    selectedIndicator
-                }
-            }
-            .contentShape(Rectangle())
+            tabLabel(tab, isSelected: isSelected)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     @ViewBuilder
-    private var selectedIndicator: some View {
+    private func tabLabel(
+        _ tab: FloatingTabItem<ID>,
+        isSelected: Bool
+    ) -> some View {
+        let label = VStack(spacing: 4) {
+            (isSelected ? tab.selectedIcon : tab.icon)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
+                .foregroundStyle(isSelected ? style.selectedColor : style.unselectedColor)
+
+            if style.showsTitles, !tab.title.isEmpty, !isCompact {
+                Text(tab.title)
+                    .font(style.titleFont)
+                    .foregroundStyle(isSelected ? style.selectedColor : style.unselectedColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center)
+                    .transition(
+                        .asymmetric(
+                            insertion: .opacity.animation(
+                                .easeOut(duration: 0.14).delay(0.14)
+                            ),
+                            removal: .opacity.animation(
+                                .easeOut(duration: 0.08)
+                            )
+                        )
+                    )
+            }
+        }
+        .frame(maxWidth: isCompact ? nil : .infinity)
+        .padding(.vertical, isCompact ? (isPad ? 10 : 8) : 6)
+        .padding(.horizontal, isCompact ? (isPad ? 10 : 8) : 4)
+        .contentShape(Rectangle())
+
         if #available(iOS 26.0, *), style.usesLiquidGlassWhenAvailable {
-            Capsule()
-                .fill(.clear)
-                .glassEffect(indicatorLiquidGlass, in: Capsule())
-                .glassEffectID("selected-tab-indicator", in: indicatorNamespace)
-                .glassEffectTransition(.matchedGeometry)
+            if isSelected {
+                label
+                    .glassEffect(indicatorLiquidGlass, in: Capsule())
+                    .glassEffectID("selected-tab-indicator", in: indicatorNamespace)
+                    .glassEffectTransition(.matchedGeometry)
+            } else {
+                label
+            }
         } else {
-            Capsule()
-                .fill(style.selectedIndicatorColor)
-                .matchedGeometryEffect(
-                    id: "selected-tab-indicator",
-                    in: indicatorNamespace
-                )
+            label
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(style.selectedIndicatorColor)
+                            .matchedGeometryEffect(
+                                id: "selected-tab-indicator",
+                                in: indicatorNamespace
+                            )
+                    }
+                }
         }
     }
 

@@ -325,6 +325,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		1A484725B3C26639F8EFA7DA /* MercuryFloatingTabBar */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = CD36FBC83E9655E546F85531 /* XCLocalSwiftPackageReference ".." */;
 			productName = MercuryFloatingTabBar;
 		};
 /* End XCSwiftPackageProductDependency section */
