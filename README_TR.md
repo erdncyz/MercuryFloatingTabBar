@@ -77,7 +77,7 @@ basın.
    ```
 
 4. **Dependency Rule** olarak **Up to Next Major Version** seçin.
-5. Minimum sürüm alanına `1.4.0` yazın.
+5. Minimum sürüm alanına `1.4.1` yazın.
 6. Uygulama target'ınızı seçip **Add Package** düğmesine basın.
 7. Kullanacağınız Swift dosyasına `import MercuryFloatingTabBar` ekleyin.
 
@@ -87,7 +87,7 @@ basın.
 dependencies: [
     .package(
         url: "https://github.com/erdncyz/MercuryFloatingTabBar.git",
-        from: "1.4.0"
+        from: "1.4.1"
     )
 ],
 targets: [
@@ -101,7 +101,7 @@ targets: [
 ### Paketi güncelleme
 
 Xcode'da **File → Packages → Update to Latest Package Versions** seçeneğini
-kullanın. `from: "1.4.0"` kuralı ile Xcode uyumlu yeni `1.x.x` sürümlerini
+kullanın. `from: "1.4.1"` kuralı ile Xcode uyumlu yeni `1.x.x` sürümlerini
 yükleyebilir. İleride çıkabilecek `2.0.0`, kırıcı API değişiklikleri
 içerebileceği için açıkça seçilmelidir.
 

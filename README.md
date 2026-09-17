@@ -67,7 +67,7 @@ checks and degrade gracefully on older versions.
    ```
 
 4. For **Dependency Rule**, select **Up to Next Major Version**.
-5. Enter `1.4.0` as the minimum version.
+5. Enter `1.4.1` as the minimum version.
 6. Select your application target and click **Add Package**.
 7. Add `import MercuryFloatingTabBar` in the Swift files where you use it.
 
@@ -77,7 +77,7 @@ checks and degrade gracefully on older versions.
 dependencies: [
     .package(
         url: "https://github.com/erdncyz/MercuryFloatingTabBar.git",
-        from: "1.4.0"
+        from: "1.4.1"
     )
 ],
 targets: [
@@ -91,7 +91,7 @@ targets: [
 ### Update the package
 
 In Xcode, select **File → Packages → Update to Latest Package Versions**.
-With the `from: "1.4.0"` rule, Xcode can install compatible `1.x.x` releases.
+With the `from: "1.4.1"` rule, Xcode can install compatible `1.x.x` releases.
 A future `2.0.0` release must be selected explicitly because it may contain
 breaking API changes.
 

@@ -96,7 +96,6 @@ public struct FloatingTabBar<ID: Hashable>: View {
             .padding(.horizontal, placement.isVertical ? 6 : (isCompact ? (isPad ? 14 : 10) : 6))
             .padding(.vertical, placement.isVertical ? 6 : (isCompact ? (isPad ? 8 : 6) : 8))
             .background {
-                // The native selection control already draws its own glass shell.
                 if !usesNativeSelection {
                     barBackground
                 }
@@ -131,6 +130,9 @@ public struct FloatingTabBar<ID: Hashable>: View {
                         indicatorColor: style.selectedIndicatorColor,
                         rightToLeft: layoutDirection == .rightToLeft
                     )
+                }
+                .background {
+                    barBackground
                 }
                 .overlay {
                     nativeTabLabels
