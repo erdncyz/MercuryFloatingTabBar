@@ -77,7 +77,7 @@ basın.
    ```
 
 4. **Dependency Rule** olarak **Up to Next Major Version** seçin.
-5. Minimum sürüm alanına `1.0.0` yazın.
+5. Minimum sürüm alanına `1.4.0` yazın.
 6. Uygulama target'ınızı seçip **Add Package** düğmesine basın.
 7. Kullanacağınız Swift dosyasına `import MercuryFloatingTabBar` ekleyin.
 
@@ -87,7 +87,7 @@ basın.
 dependencies: [
     .package(
         url: "https://github.com/erdncyz/MercuryFloatingTabBar.git",
-        from: "1.0.0"
+        from: "1.4.0"
     )
 ],
 targets: [
@@ -101,7 +101,7 @@ targets: [
 ### Paketi güncelleme
 
 Xcode'da **File → Packages → Update to Latest Package Versions** seçeneğini
-kullanın. `from: "1.0.0"` kuralı ile Xcode uyumlu yeni `1.x.x` sürümlerini
+kullanın. `from: "1.4.0"` kuralı ile Xcode uyumlu yeni `1.x.x` sürümlerini
 yükleyebilir. İleride çıkabilecek `2.0.0`, kırıcı API değişiklikleri
 içerebileceği için açıkça seçilmelidir.
 
@@ -462,3 +462,31 @@ yeni paket sürümü oluşturmaz.
 ## Lisans
 
 MIT lisansı ile yayınlanmıştır. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
+
+
+### Yatay ekranda sağ / sol yerleşim
+
+`placement` parametresi `.bottom` (varsayılan), `.leading` (sol) veya `.trailing` (sağ) olabilir. Yan yerleşimde sekmeler dikey dizilir; seçim, cam efekti ve kaydırınca küçülme davranışı korunur. Üst kapsayıcıyı aynı `placement.alignment` değeriyle hizalayın. Demo uygulamasındaki Alt / Sol / Sağ seçimi saklanır; dikey ekranda bar altta kalır.
+
+```swift
+GeometryReader { geometry in
+    let placement: FloatingTabBarPlacement = geometry.size.width > geometry.size.height
+        ? .trailing : .bottom
+
+    ZStack(alignment: placement.alignment) {
+        content
+        FloatingTabBar(
+            selection: $selection,
+            tabs: tabs,
+            scrollState: scrollState,
+            placement: placement
+        )
+        .padding(placement.isVertical ? .horizontal : .bottom, 8)
+    }
+}
+```
+
+Demo, yan barı içerik üzerinde gösterir; ayrı bir yan sütun için yer ayırmaz. Bar merkezinden yukarı ve aşağı doğru büyüyüp küçülür; küçük modda genişliği de ikonlara uyacak şekilde daralır. `.leading` ve `.trailing`, sağdan sola arayüzlerde yön değiştirir.
+
+
+iOS 26 ve üzerinde Liquid Glass açıkken dokunma ve sürükleme, SwiftUI ikonlarının altında yer alan native `UISegmentedControl` tarafından yönetilir. Alt yerleşimde yatay, yan yerleşimde dikey çalışır. Bu, özel görünümle kullanılan sistem seçim kontrolüdür; standart `TabView` değildir. Önceki iOS sürümlerinde veya Liquid Glass kapalıyken özel sürükleme uygulanır. Native kontrolün görsel ve etkileşim doğrulaması henüz tamamlanmamıştır.

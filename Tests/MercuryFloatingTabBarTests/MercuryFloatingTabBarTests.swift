@@ -123,6 +123,19 @@ final class FloatingTabItemTests: XCTestCase {
 
 final class FloatingTabBarStyleTests: XCTestCase {
 
+    func testResizeAnimationsUseSlowerCriticallyDampedSprings() {
+        let style = FloatingTabBarStyle.default
+
+        XCTAssertEqual(
+            style.compactAnimation,
+            .spring(response: 0.60, dampingFraction: 1, blendDuration: 0.25)
+        )
+        XCTAssertEqual(
+            style.expandAnimation,
+            .spring(response: 0.70, dampingFraction: 1, blendDuration: 0.25)
+        )
+    }
+
     func testTitlesCanBeHiddenAndLiquidGlassStyleSelected() {
         let style = FloatingTabBarStyle(
             selectedIndicatorColor: .blue,

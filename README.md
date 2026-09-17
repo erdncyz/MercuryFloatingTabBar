@@ -67,7 +67,7 @@ checks and degrade gracefully on older versions.
    ```
 
 4. For **Dependency Rule**, select **Up to Next Major Version**.
-5. Enter `1.0.0` as the minimum version.
+5. Enter `1.4.0` as the minimum version.
 6. Select your application target and click **Add Package**.
 7. Add `import MercuryFloatingTabBar` in the Swift files where you use it.
 
@@ -77,7 +77,7 @@ checks and degrade gracefully on older versions.
 dependencies: [
     .package(
         url: "https://github.com/erdncyz/MercuryFloatingTabBar.git",
-        from: "1.0.0"
+        from: "1.4.0"
     )
 ],
 targets: [
@@ -91,7 +91,7 @@ targets: [
 ### Update the package
 
 In Xcode, select **File → Packages → Update to Latest Package Versions**.
-With the `from: "1.0.0"` rule, Xcode can install compatible `1.x.x` releases.
+With the `from: "1.4.0"` rule, Xcode can install compatible `1.x.x` releases.
 A future `2.0.0` release must be selected explicitly because it may contain
 breaking API changes.
 
@@ -450,3 +450,31 @@ publish a new package version.
 ## License
 
 Released under the MIT License. See [LICENSE](LICENSE).
+
+
+### Side placement in landscape
+
+`placement` accepts `.bottom` (default), `.leading`, or `.trailing`. Side placement stacks tabs vertically while retaining selection, glass effects, and scroll minimization. Align the parent with the same `placement.alignment`. The demo saves the Bottom / Left / Right preference for landscape and keeps the bar at the bottom in portrait.
+
+```swift
+GeometryReader { geometry in
+    let placement: FloatingTabBarPlacement = geometry.size.width > geometry.size.height
+        ? .trailing : .bottom
+
+    ZStack(alignment: placement.alignment) {
+        content
+        FloatingTabBar(
+            selection: $selection,
+            tabs: tabs,
+            scrollState: scrollState,
+            placement: placement
+        )
+        .padding(placement.isVertical ? .horizontal : .bottom, 8)
+    }
+}
+```
+
+The demo overlays the side bar on the content without reserving a sidebar column. It expands and contracts vertically around its center, and also narrows to fit the icons in compact mode. Leading and trailing follow the interface layout direction, including right-to-left interfaces.
+
+
+On iOS 26 and later with Liquid Glass enabled, a native `UISegmentedControl` beneath the SwiftUI icons handles touch and scrubbing. It runs horizontally at the bottom and vertically at either side. This is a system selection control with custom visuals, not a standard `TabView`. Earlier iOS versions and configurations with Liquid Glass disabled use the custom drag fallback. Visual and interaction validation of the native control is still pending.

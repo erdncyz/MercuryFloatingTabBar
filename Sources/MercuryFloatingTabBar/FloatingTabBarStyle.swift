@@ -50,6 +50,12 @@ public struct FloatingTabBarStyle {
     /// The animation used when the bar expands after upward scrolling.
     public var expandAnimation: Animation
 
+    /// The animation used for tab selection, including binding updates.
+    public var selectionAnimation: Animation
+
+    /// The animation used when changing the bar's orientation or edge.
+    public var placementAnimation: Animation
+
     public init(
         selectedColor: Color = Color(white: 0.85),
         unselectedColor: Color = Color(white: 0.5),
@@ -65,14 +71,20 @@ public struct FloatingTabBarStyle {
         usesLiquidGlassWhenAvailable: Bool = true,
         liquidGlassStyle: FloatingTabBarLiquidGlassStyle = .regular,
         compactAnimation: Animation = .spring(
-            response: 0.48,
-            dampingFraction: 0.88,
-            blendDuration: 0.15
+            response: 0.60,
+            dampingFraction: 1,
+            blendDuration: 0.25
         ),
         expandAnimation: Animation = .spring(
-            response: 0.62,
-            dampingFraction: 0.9,
-            blendDuration: 0.2
+            response: 0.70,
+            dampingFraction: 1,
+            blendDuration: 0.25
+        ),
+        selectionAnimation: Animation = .spring(
+            response: 0.38, dampingFraction: 0.92, blendDuration: 0.15
+        ),
+        placementAnimation: Animation = .spring(
+            response: 0.56, dampingFraction: 0.94, blendDuration: 0.2
         )
     ) {
         self.selectedColor = selectedColor
@@ -90,6 +102,8 @@ public struct FloatingTabBarStyle {
         self.liquidGlassStyle = liquidGlassStyle
         self.compactAnimation = compactAnimation
         self.expandAnimation = expandAnimation
+        self.selectionAnimation = selectionAnimation
+        self.placementAnimation = placementAnimation
     }
 
     public static let `default` = FloatingTabBarStyle()
