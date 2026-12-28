@@ -28,10 +28,30 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         TARGETED_DEVICE_FAMILY: "1,2"
 
+  MercuryFloatingTabBarDemoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - UITests
+    dependencies:
+      - target: MercuryFloatingTabBarDemo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.erdincyilmaz.MercuryFloatingTabBarDemoUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+
 schemes:
   MercuryFloatingTabBarDemo:
     build:
       targets:
         MercuryFloatingTabBarDemo: all
+        MercuryFloatingTabBarDemoUITests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: MercuryFloatingTabBar/MercuryFloatingTabBarTests
+        - MercuryFloatingTabBarDemoUITests

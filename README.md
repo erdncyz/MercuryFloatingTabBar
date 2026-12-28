@@ -3,8 +3,9 @@
 [Türkçe dokümantasyon](README_TR.md)
 
 A customizable floating tab bar for SwiftUI. It displays tabs in a floating
-capsule, supports native Liquid Glass on iOS 26+, and can smoothly collapse to
-an icon-only pill while the user scrolls.
+capsule, supports native Liquid Glass on iOS 26+, finds its own place on iPhone,
+iPad and iPhone Duo, and can smoothly collapse to an icon-only pill while the
+user scrolls.
 
 ## What it looks like
 
@@ -12,27 +13,38 @@ an icon-only pill while the user scrolls.
 | --- | --- |
 | <img src="Media/iphone-demo.gif" alt="MercuryFloatingTabBar running on iPhone" width="220"> | <img src="Media/ipad-demo.gif" alt="MercuryFloatingTabBar running on iPad" width="332"> |
 
+| iPhone Duo, closed | iPhone Duo, open |
+| --- | --- |
+| <img src="Media/iphone-duo-closed-demo.gif" alt="MercuryFloatingTabBar beside the content on a closed iPhone Duo" width="220"> | <img src="Media/iphone-duo-open-demo.gif" alt="MercuryFloatingTabBar beside the content on an open iPhone Duo" width="332"> |
+
 | State | Expected appearance |
 | --- | --- |
 | Expanded | A wide floating capsule containing each tab's icon and optional title. |
 | Compact | A smaller centered pill containing icons only. |
 | Scrolling down | Collapses after the configured downward travel distance. |
 | Scrolling up | Expands after the configured upward travel distance. |
+| Selecting another tab | Expands. |
 | Scrolling stops | Keeps its current state; it does not expand or collapse automatically. |
 
-In landscape and on iPad, the expanded bar is capped at 358 points so it keeps
-the same proportions as the portrait iPhone presentation.
+At the bottom of an iPad, the expanded bar is as wide as on a portrait iPhone.
+From six tabs on it grows with every tab, as far as its window allows.
 
 ## Features
 
 - Native Liquid Glass on iOS 26+
 - Automatic `.ultraThinMaterial` fallback on iOS 16–25
-- A fluid selected-tab indicator on iOS 26+ and a standard indicator on iOS 16–25
+- Finds its place on iPhone, iPad and iPhone Duo, in every orientation and window size
+- Content scrolls clear of the bar, also inside `NavigationStack`,
+  `NavigationSplitView` and UIKit screens
+- Selection by tapping, or by sliding a finger along the bar. On iOS 26+ the
+  system's own glass lens follows the finger
 - Configurable selected and unselected colors
 - Configurable background tint, border, shadow, icon size, and title font
 - `.regular` and `.clear` Liquid Glass appearances
 - SF Symbols and custom asset images
 - Optional titles globally or per tab
+- Badges
+- VoiceOver, large text, Reduce Motion, Increase Contrast and right-to-left support
 - Smooth, customizable collapse and expansion animations
 - Direction-aware minimize-on-scroll behavior on iOS 18+
 - Generic tab identifiers using any `Hashable` type
@@ -50,6 +62,7 @@ the same proportions as the portrait iPhone presentation.
 | Minimize on scroll | iOS 18+ |
 | Native Liquid Glass | iOS 26+ |
 | Material fallback | iOS 16–25 |
+| Bar strip and fold of iPhone Duo | iOS 27.1+, built with the iOS 27.1 SDK or later |
 
 The package compiles for iOS 16+. Newer visual APIs are guarded by availability
 checks and degrade gracefully on older versions.
@@ -67,7 +80,7 @@ checks and degrade gracefully on older versions.
    ```
 
 4. For **Dependency Rule**, select **Up to Next Major Version**.
-5. Enter `1.4.1` as the minimum version.
+5. Enter `1.5.0` as the minimum version.
 6. Select your application target and click **Add Package**.
 7. Add `import MercuryFloatingTabBar` in the Swift files where you use it.
 
@@ -77,7 +90,7 @@ checks and degrade gracefully on older versions.
 dependencies: [
     .package(
         url: "https://github.com/erdncyz/MercuryFloatingTabBar.git",
-        from: "1.4.1"
+        from: "1.5.0"
     )
 ],
 targets: [
@@ -91,14 +104,15 @@ targets: [
 ### Update the package
 
 In Xcode, select **File → Packages → Update to Latest Package Versions**.
-With the `from: "1.4.1"` rule, Xcode can install compatible `1.x.x` releases.
+With the `from: "1.5.0"` rule, Xcode can install compatible `1.x.x` releases.
 A future `2.0.0` release must be selected explicitly because it may contain
 breaking API changes.
 
 ## Complete integration example
 
-The same `TabBarScrollState` instance must be attached to the scroll view and
-passed to `FloatingTabBar`.
+`floatingTabBar` puts the bar in the right place on every device and lets the
+content scroll clear of it. `minimizesTabBar` on the scroll view inside makes the
+bar compact while people scroll down.
 
 ```swift
 import SwiftUI
@@ -113,7 +127,6 @@ enum AppTab: Hashable {
 
 struct ContentView: View {
     @State private var selection: AppTab = .home
-    @StateObject private var tabBarScrollState = TabBarScrollState()
 
     private let tabs: [FloatingTabItem<AppTab>] = [
         FloatingTabItem(
@@ -158,18 +171,8 @@ struct ContentView: View {
     )
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            tabContent
-                .minimizesTabBar(tabBarScrollState)
-
-            FloatingTabBar(
-                selection: $selection,
-                tabs: tabs,
-                scrollState: tabBarScrollState,
-                style: tabBarStyle
-            )
-            .padding(.bottom, 8)
-        }
+        tabContent
+            .floatingTabBar(selection: $selection, tabs: tabs, style: tabBarStyle)
     }
 
     private var tabContent: some View {
@@ -183,17 +186,97 @@ struct ContentView: View {
                 }
             }
             .padding(16)
-            .padding(.bottom, 110)
         }
+        .minimizesTabBar()
     }
 }
 ```
 
-If you do not need scroll minimization, omit `.minimizesTabBar(...)` and the
-`scrollState` argument:
+If you do not need scroll minimization, omit `.minimizesTabBar()`.
+
+## Placement
+
+### Automatic
+
+Without a `placement`, the bar picks the best place for the device and moves along
+when the device is turned, folded, or its window is resized. Neither the bar nor
+your content is rebuilt.
+
+| Device | Place of the bar |
+| --- | --- |
+| iPhone in portrait, iPad | Centered at the bottom. |
+| iPhone in landscape | On the trailing side, clear of the Dynamic Island. |
+| iPhone Duo, where the system stacks its bars beside the content | In the same strip, clear of the camera. The bar shows icons only; the titles appear while a finger rests on it. |
+| iPhone Duo in any other pose | Centered at the bottom. |
+
+### Fixed
 
 ```swift
-FloatingTabBar(selection: $selection, tabs: tabs, style: tabBarStyle)
+content
+    .floatingTabBar(selection: $selection, tabs: tabs, placement: .leading)
+```
+
+`placement` accepts `.bottom`, `.leading` and `.trailing`. A fixed bar still keeps
+clear of the camera, and of the fold while an iPhone Duo is partly folded. Leading
+and trailing follow the interface direction, including right-to-left interfaces.
+
+### Hiding the bar
+
+Detail screens often need the whole screen. The bar slides off its own edge, and
+the content takes its room:
+
+```swift
+NavigationStack(path: $path) {
+    content
+}
+.floatingTabBar(selection: $selection, tabs: tabs, isHidden: !path.isEmpty)
+```
+
+### Content beside the bar
+
+The bar adds its room to the safe area of the content, so the last row scrolls
+clear of it. That includes lists in a `NavigationStack`, a `NavigationSplitView`,
+a paged `TabView`, or a UIKit screen of your own. The keyboard covers the bar
+instead of pushing it up.
+
+One place belongs to the system: on an iPhone in portrait, and in the strip of an
+iPhone Duo, iOS 26 and later put bottom toolbars and the default search field of a
+`NavigationStack` at the very bottom, whatever the safe area says, and so behind the
+bar. Use toolbar items at the top and
+`.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always))`,
+or hide the bar on that screen.
+
+The strip of an iPhone Duo also holds the back button and the toolbar of a
+navigation bar. Up to four tabs leave room for a back button and two more buttons in
+every pose. A screen that needs more can keep its toolbar beside the title:
+
+```swift
+.toolbar {
+    ToolbarItemGroup {
+        // Your buttons
+    }
+    .axisBehavior(.horizontalOnly) // iOS 27.1+
+}
+```
+
+### Positioning the bar yourself
+
+`FloatingTabBar` is the bar on its own. Your layout then picks the place and keeps
+the content clear of the bar, and the same `TabBarScrollState` connects the two:
+
+```swift
+ZStack(alignment: placement.alignment) {
+    content
+        .minimizesTabBar(scrollState)
+
+    FloatingTabBar(
+        selection: $selection,
+        tabs: tabs,
+        scrollState: scrollState,
+        placement: placement
+    )
+    .padding(placement.isVertical ? .horizontal : .bottom, 8)
+}
 ```
 
 ## Creating tab items
@@ -237,11 +320,36 @@ Hide every title with the style:
 let style = FloatingTabBarStyle(showsTitles: false)
 ```
 
-Or omit the title for one specific item:
+Or omit the title for one specific item. Give it an `accessibilityLabel`, so that
+VoiceOver can name it:
 
 ```swift
-FloatingTabItem(id: AppTab.search, systemImage: "magnifyingglass")
+FloatingTabItem(
+    id: AppTab.search,
+    systemImage: "magnifyingglass",
+    accessibilityLabel: "Search"
+)
 ```
+
+### Badges
+
+```swift
+FloatingTabItem(id: AppTab.inbox, title: "Inbox", systemImage: "tray", badge: "3")
+```
+
+Keep the text short, for example `"99+"`. `nil` hides the badge.
+
+### Tapping the selected tab again
+
+```swift
+content
+    .floatingTabBar(selection: $selection, tabs: tabs) { tab in
+        // Scroll to the top, or go back to the first screen of the tab.
+    }
+```
+
+On some iOS versions, SwiftUI ignores the `scrollTo` of a `ScrollViewReader` while
+the list is still gliding.
 
 ## Colors and styling
 
@@ -249,11 +357,11 @@ Every visual option is available through `FloatingTabBarStyle`.
 
 | Property | Default | Effect |
 | --- | --- | --- |
-| `selectedColor` | Light gray | Selected icon and title color. |
-| `unselectedColor` | Gray | Unselected icon and title color. |
-| `selectedIndicatorColor` | 14% white | Tint of the selected tab's capsule indicator. |
+| `selectedColor` | Near black in light appearance, light gray in dark | Selected icon and title color. |
+| `unselectedColor` | Medium gray | Unselected icon and title color. |
+| `selectedIndicatorColor` | 8% black in light appearance, 14% white in dark | Tint of the selected tab's capsule indicator. |
 | `backgroundColor` | `.clear` | Tints Liquid Glass on iOS 26+ and overlays the material fallback on older iOS versions. |
-| `borderColor` | Subtle white | Fallback capsule border color on iOS 16–25. |
+| `borderColor` | Subtle black or white | Fallback capsule border color. |
 | `borderWidth` | `1` | Fallback capsule border width. |
 | `shadowColor` | Black at 35% | Fallback shadow color. |
 | `shadowRadius` | `16` | Fallback shadow softness. |
@@ -264,6 +372,12 @@ Every visual option is available through `FloatingTabBarStyle`.
 | `liquidGlassStyle` | `.regular` | Selects `.regular` or `.clear` glass. |
 | `compactAnimation` | Smooth spring | Animation used while collapsing. |
 | `expandAnimation` | Slower smooth spring | Animation used while expanding. |
+| `selectionAnimation` | Quick spring | Animation used while the selection moves to another tab. |
+| `placementAnimation` | Smooth spring | Animation used when your app changes `placement`, `isHidden` or the number of tabs. |
+
+The default colors adapt to light and dark appearance and to Increase Contrast. If
+your app supports both appearances, use adaptive colors of your own as well, for
+example from an asset catalog.
 
 Use translucent background colors for natural-looking glass. Fully opaque
 colors can hide much of the material or glass character.
@@ -334,42 +448,62 @@ Liquid Glass is rendered by the operating system, so its exact brightness,
 refraction, and contrast adapt to the content behind the bar, the current color
 scheme, accessibility settings, and the iOS version.
 
+The lens under the finger comes from a native `UISegmentedControl` that lies
+unseen on top of the SwiftUI icons. It bends and magnifies them like the system tab
+bar does. Without Liquid Glass, and with Reduce Motion, a plain capsule marks the
+tab under the finger instead.
+
 ## Minimize-on-scroll behavior
 
+Attach the modifier to the actual `ScrollView` or `List`, not to an unrelated
+parent view. It finds the bar that `floatingTabBar` adds around it:
+
 ```swift
-@StateObject private var scrollState = TabBarScrollState(
+ScrollView {
+    content
+}
+.minimizesTabBar()
+```
+
+To change the thresholds, or to read `isCompact` and `isAtScrollBottom` in your own
+views, create the state yourself:
+
+```swift
+@State private var scrollState = TabBarScrollState(
     expandThreshold: 4,
     collapseThreshold: 24,
     upwardExpansionDistance: 6
 )
+
+content
+    .floatingTabBar(selection: $selection, tabs: tabs, scrollState: scrollState)
 ```
 
 - `expandThreshold`: Re-expands the bar near the top of the scroll view.
 - `collapseThreshold`: Downward travel required to collapse the expanded bar.
 - `upwardExpansionDistance`: Upward travel required to expand the compact bar.
-- At the bottom of the scroll view, the bar expands with the configured transition and stays expanded.
+- At the end of the content, the bar expands with the configured transition and stays expanded.
+- Selecting another tab expands the bar as well, because that tab may have nothing to scroll.
 - When scrolling stops, the current state is preserved.
 - Small direction changes reset accumulated travel and help prevent flicker.
 
-Attach the modifier to the actual `ScrollView` or `List`, not to an unrelated
-parent view:
+Keep the state in `@State` rather than `@StateObject`: then only the bar redraws
+when it changes size, not the whole view that owns it. Observe it with
+`@ObservedObject` in the views that need its values.
+
+To expand the bar before the end of the content, mark the view that should do it:
 
 ```swift
 ScrollView {
     LazyVStack {
         content
 
-        Color.clear
-            .frame(height: 1)
+        footer
             .tabBarBottomAnchor(scrollState)
     }
 }
 .minimizesTabBar(scrollState)
 ```
-
-Using `tabBarBottomAnchor(_:)` on the final content element makes its visibility
-the authoritative bottom signal and prevents elastic overscroll from toggling
-the tab bar.
 
 Minimize-on-scroll uses iOS 18 scroll geometry APIs. On iOS 16 and 17, the
 modifier safely leaves the bar expanded.
@@ -394,14 +528,30 @@ let style = FloatingTabBarStyle(
 Increase `response` for a slower transition. Increase `dampingFraction` toward
 `1` to reduce bounce.
 
+## Accessibility
+
+- VoiceOver reads the name, the badge and the selected state of every tab.
+- The titles in the bar stay small. With very large text sizes, a resting finger
+  shows the tab enlarged, like in the system tab bar.
+- With Reduce Motion, the bar changes its size, place and selection without
+  animation.
+- Reduce Transparency and Increase Contrast change the glass, the material and the
+  default colors.
+
 ## Troubleshooting
 
 ### The bar does not collapse
 
 - Confirm the device runs iOS 18 or later.
-- Attach `.minimizesTabBar(scrollState)` directly to the scrolling view.
-- Pass the exact same `scrollState` instance to `FloatingTabBar`.
+- Attach `.minimizesTabBar()` directly to the scrolling view, inside the content of
+  `floatingTabBar`.
+- With `FloatingTabBar`, pass the exact same `scrollState` instance to the bar and to
+  `.minimizesTabBar(scrollState)`.
 - Ensure the content is tall enough to scroll.
+
+### A bottom toolbar or search field is behind the bar
+
+See [Content beside the bar](#content-beside-the-bar).
 
 ### Liquid Glass is not visible
 
@@ -428,12 +578,28 @@ and control their tint with `selectedColor` and `unselectedColor`.
 
 | Type | Purpose |
 | --- | --- |
-| `FloatingTabBar` | Floating capsule view and selection binding. |
-| `FloatingTabItem` | Tab identifier, optional title, and normal/selected icons. |
+| `View.floatingTabBar(selection:tabs:…)` | Adds the bar in the right place and keeps the content clear of it. |
+| `FloatingTabBar` | The bar on its own, for layouts that position it themselves. |
+| `FloatingTabItem` | Tab identifier, optional title and badge, and normal/selected icons. |
+| `FloatingTabBarPlacement` | `.bottom`, `.leading` and `.trailing`. |
 | `FloatingTabBarStyle` | Colors, typography, Liquid Glass, and animations. |
 | `FloatingTabBarLiquidGlassStyle` | `.regular` and `.clear` glass choices. |
 | `TabBarScrollState` | Direction-aware compact/expanded state. |
-| `View.minimizesTabBar(_:)` | Connects scroll geometry to the state. |
+| `View.minimizesTabBar()` | Makes the bar compact while this scroll view scrolls down. |
+| `View.tabBarBottomAnchor(_:)` | Expands the bar as soon as this view is visible. |
+
+## Demo and tests
+
+Open `MercuryFloatingTabBar.xcworkspace`, select the `MercuryFloatingTabBarDemo`
+scheme and an iOS simulator, and run it. The same scheme runs the unit tests of the
+package and the UI tests of the demo:
+
+```bash
+xcodebuild test \
+    -workspace MercuryFloatingTabBar.xcworkspace \
+    -scheme MercuryFloatingTabBarDemo \
+    -destination 'platform=iOS Simulator,name=iPhone 17'
+```
 
 ## Versioning and releases
 
@@ -450,31 +616,3 @@ publish a new package version.
 ## License
 
 Released under the MIT License. See [LICENSE](LICENSE).
-
-
-### Side placement in landscape
-
-`placement` accepts `.bottom` (default), `.leading`, or `.trailing`. Side placement stacks tabs vertically while retaining selection, glass effects, and scroll minimization. Align the parent with the same `placement.alignment`. The demo saves the Bottom / Left / Right preference for landscape and keeps the bar at the bottom in portrait.
-
-```swift
-GeometryReader { geometry in
-    let placement: FloatingTabBarPlacement = geometry.size.width > geometry.size.height
-        ? .trailing : .bottom
-
-    ZStack(alignment: placement.alignment) {
-        content
-        FloatingTabBar(
-            selection: $selection,
-            tabs: tabs,
-            scrollState: scrollState,
-            placement: placement
-        )
-        .padding(placement.isVertical ? .horizontal : .bottom, 8)
-    }
-}
-```
-
-The demo overlays the side bar on the content without reserving a sidebar column. It expands and contracts vertically around its center, and also narrows to fit the icons in compact mode. Leading and trailing follow the interface layout direction, including right-to-left interfaces.
-
-
-On iOS 26 and later with Liquid Glass enabled, a native `UISegmentedControl` beneath the SwiftUI icons handles touch and scrubbing. It runs horizontally at the bottom and vertically at either side. This is a system selection control with custom visuals, not a standard `TabView`. Earlier iOS versions and configurations with Liquid Glass disabled use the custom drag fallback. Visual and interaction validation of the native control is still pending.

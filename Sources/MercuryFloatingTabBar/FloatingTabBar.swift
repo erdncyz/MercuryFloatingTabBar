@@ -5,362 +5,316 @@
 
 import SwiftUI
 
+/// The tab bar on its own, for apps that position it themselves.
+///
+/// Prefer ``SwiftUICore/View/floatingTabBar(selection:tabs:scrollState:style:placement:isHidden:onReselect:)``,
+/// which also finds the right place on every device.
 public struct FloatingTabBar<ID: Hashable>: View {
-
-    @Environment(\.layoutDirection) private var layoutDirection
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var indicatorNamespace
-    @Namespace private var dragCoordinateSpace
-    @State private var tabFrames: [ID: CGRect] = [:]
-    @GestureState private var drag: TabBarDragSession<ID>?
-
-    private var activeDrag: TabBarDragSession<ID>? {
-        guard let drag, drag.placement == placement,
-              tabs.contains(where: { $0.id == drag.originID }) else { return nil }
-        return drag
-    }
-
-    private var dragOffset: CGSize {
-        guard let drag = activeDrag else { return .zero }
-        return TabBarDragGeometry.offset(
-            translation: drag.translation,
-            origin: drag.originFrame,
-            frames: tabs.compactMap { tabFrames[$0.id] },
-            vertical: placement.isVertical
-        )
-    }
-
-    private var highlightedID: ID {
-        guard let drag = activeDrag else { return selection }
-        let measured = tabs.compactMap { tab -> (ID, CGRect)? in
-            guard let frame = tabFrames[tab.id] else { return nil }
-            return (tab.id, frame)
-        }
-        let point = CGPoint(
-            x: drag.originFrame.midX + dragOffset.width,
-            y: drag.originFrame.midY + dragOffset.height
-        )
-        guard let index = TabBarDragGeometry.nearestIndex(
-            to: point, frames: measured.map { $0.1 }, vertical: placement.isVertical
-        ) else { return selection }
-        return measured[index].0
-    }
 
     @Binding private var selection: ID
     private let tabs: [FloatingTabItem<ID>]
     private let style: FloatingTabBarStyle
     private let placement: FloatingTabBarPlacement
+    private let onReselect: ((ID) -> Void)?
 
     @ObservedObject private var scrollState: TabBarScrollState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// - Parameters:
+    ///   - selection: The `id` of the selected tab.
+    ///   - tabs: The tabs, from leading to trailing or from top to bottom.
+    ///   - scrollState: Decides when the bar is compact. Pass the same state to
+    ///     `minimizesTabBar(_:)` on your scroll view.
+    ///   - style: Colors, sizes and animations.
+    ///   - placement: Which way the bar runs. Your own layout moves it there.
+    ///   - onReselect: Called when the selected tab is tapped again, for example
+    ///     to scroll its content back to the top.
     public init(
         selection: Binding<ID>,
         tabs: [FloatingTabItem<ID>],
         scrollState: TabBarScrollState = TabBarScrollState(),
         style: FloatingTabBarStyle = .default,
-        placement: FloatingTabBarPlacement = .bottom
+        placement: FloatingTabBarPlacement = .bottom,
+        onReselect: ((ID) -> Void)? = nil
     ) {
         self._selection = selection
         self.tabs = tabs
         self.scrollState = scrollState
         self.style = style
         self.placement = placement
-    }
-
-    private var usesNativeSelection: Bool {
-        if #available(iOS 26.0, *) { return style.usesLiquidGlassWhenAvailable }
-        return false
-    }
-
-    private var isCompact: Bool { activeDrag?.wasCompact ?? scrollState.isCompact }
-
-    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-
-    private var iconSize: CGFloat { style.iconSize }
-
-    private let expandedMaxWidth: CGFloat = 358
-
-    // Compact cells are square, with only the outer glass padding around them.
-    private var sideWidth: CGFloat {
-        isCompact ? sideTabHeight + 12 : max(80, iconSize + 48)
-    }
-    private var sideTabHeight: CGFloat {
-        isCompact ? max(48, iconSize + 16) : max(68, iconSize + 36)
+        self.onReselect = onReselect
     }
 
     public var body: some View {
-        tabButtonsContainer
-            .coordinateSpace(name: dragCoordinateSpace)
-            .onPreferenceChange(TabBarFramesKey<ID>.self) { tabFrames = $0 }
-            .highPriorityGesture(indicatorDrag, including: usesNativeSelection ? .none : .all)
-            .padding(.horizontal, placement.isVertical ? 6 : (isCompact ? (isPad ? 14 : 10) : 6))
-            .padding(.vertical, placement.isVertical ? 6 : (isCompact ? (isPad ? 8 : 6) : 8))
-            .background {
-                if !usesNativeSelection {
-                    barBackground
-                }
-            }
-            .frame(maxWidth: placement.isVertical ? nil : expandedMaxWidth)
-            .padding(placement.isVertical ? .vertical : .horizontal, 16)
-            .animation(
-                isCompact ? style.compactAnimation : style.expandAnimation,
-                value: isCompact
-            )
-            .animation(style.selectionAnimation, value: selection)
-            .animation(style.selectionAnimation, value: activeDrag == nil)
-            .animation(style.placementAnimation, value: placement)
-            .animation(style.placementAnimation, value: tabs.count)
-            .animation(style.expandAnimation, value: style.showsTitles)
-            .transaction { transaction in
-                if reduceMotion { transaction.animation = nil }
-            }
-    }
-
-    @ViewBuilder
-    private var tabButtonsContainer: some View {
-        if #available(iOS 26.0, *), style.usesLiquidGlassWhenAvailable {
-            tabButtons
-                .hidden()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-                .background {
-                    NativeTabSelection(
-                        tabs: tabs, selection: $selection,
-                        vertical: placement.isVertical,
-                        indicatorColor: style.selectedIndicatorColor,
-                        rightToLeft: layoutDirection == .rightToLeft
-                    )
-                }
-                .background {
-                    barBackground
-                }
-                .overlay {
-                    nativeTabLabels
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-        } else {
-            tabButtons
-        }
-    }
-
-    private var nativeTabLabels: some View {
-        let layout = placement.isVertical
-            ? AnyLayout(VStackLayout(spacing: 0))
-            : AnyLayout(HStackLayout(spacing: 0))
-
-        return layout {
-            ForEach(tabs) { tab in
-                tabContent(tab, isSelected: selection == tab.id)
-                    .frame(width: placement.isVertical
-                        ? (sideWidth - 12) * (isCompact ? 1 : 0.72) : nil)
-                    .frame(
-                        maxWidth: placement.isVertical ? nil : .infinity,
-                        maxHeight: placement.isVertical ? .infinity : nil
-                    )
-            }
-        }
-    }
-
-    private var tabButtons: some View {
-        let spacing: CGFloat = placement.isVertical ? 0 : (isCompact ? (isPad ? 18 : 10) : 0)
-        let layout = placement.isVertical
-            ? AnyLayout(VStackLayout(spacing: spacing))
-            : AnyLayout(HStackLayout(spacing: spacing))
-
-        return layout {
-            ForEach(tabs) { tab in
-                tabButton(tab)
-            }
-        }
-    }
-
-    private func tabButton(_ tab: FloatingTabItem<ID>) -> some View {
-        let isSelected = selection == tab.id
-
-        return Button {
-            guard activeDrag == nil, selection != tab.id else { return }
-            selection = tab.id
-        } label: {
-            tabLabel(tab, isSelected: highlightedID == tab.id)
-        }
-        .buttonStyle(.plain)
-        .background {
-            GeometryReader { geometry in
-                Color.clear.preference(
-                    key: TabBarFramesKey<ID>.self,
-                    value: [tab.id: geometry.frame(in: .named(dragCoordinateSpace))]
-                )
-            }
-        }
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    @ViewBuilder
-    private func tabLabel(
-        _ tab: FloatingTabItem<ID>,
-        isSelected: Bool
-    ) -> some View {
-        let label = tabContent(tab, isSelected: isSelected)
-        // Keep the label inside the circle's narrower upper/lower chords.
-        .frame(width: placement.isVertical ? (sideWidth - 12) * (isCompact ? 1 : 0.72) : nil)
-        .frame(
-            width: placement.isVertical ? sideWidth - 12 : nil,
-            height: placement.isVertical ? sideTabHeight : nil
+        TabBarSurface(
+            selection: $selection,
+            tabs: tabs,
+            style: style,
+            placement: placement,
+            isCompact: scrollState.isCompact,
+            onReselect: onReselect
         )
-        .frame(maxWidth: !placement.isVertical && !isCompact ? .infinity : nil)
-        .padding(.vertical, placement.isVertical ? 0 : (isCompact ? (isPad ? 12 : 10) : 8))
-        .padding(.horizontal, placement.isVertical ? 0 : (isCompact ? (isPad ? 10 : 8) : 4))
-        .contentShape(Rectangle())
+        .padding(placement.isVertical ? .vertical : .horizontal, 16)
+        // The glass capsule has no padding of its own. This keeps it where it
+        // was in earlier versions.
+        .padding(.horizontal, style.usesNativeGlass ? 6 : 0)
+        .padding(.vertical, style.usesNativeGlass ? (placement.isVertical ? 6 : 8) : 0)
+        .animation(reduceMotion ? nil : style.placementAnimation, value: placement)
+        .modifier(ExpandsOnSelection(selection: selection, scrollState: scrollState))
+    }
+}
 
-        if usesNativeSelection {
-            label
-        } else {
-            label
-                .background {
-                    if (activeDrag?.originID ?? selection) == tab.id {
-                        indicatorShape
-                            .fill(style.selectedIndicatorColor)
-                            .matchedGeometryEffect(
-                                id: "selected-tab-indicator",
-                                in: indicatorNamespace
-                            )
-                            .offset(dragOffset)
-                            .transaction { if activeDrag != nil { $0.animation = nil } }
-                    }
-                }
-        }
+/// Shows the whole bar when another tab comes to the front. Its content may have
+/// nothing to scroll, and could never expand the bar by itself.
+struct ExpandsOnSelection<ID: Hashable>: ViewModifier {
+    let selection: ID
+    let scrollState: TabBarScrollState
+
+    func body(content: Content) -> some View {
+        content.onChange(of: selection) { _ in scrollState.expand() }
+    }
+}
+
+/// The bar itself. Knows nothing about its place on the screen.
+struct TabBarSurface<ID: Hashable>: View {
+    @Binding var selection: ID
+    let tabs: [FloatingTabItem<ID>]
+    let style: FloatingTabBarStyle
+    let placement: FloatingTabBarPlacement
+    /// The free length of the system's bar strip, if the bar sits there. Only a
+    /// resting finger expands it there.
+    var stripLength: CGFloat?
+    let isCompact: Bool
+    let onReselect: ((ID) -> Void)?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityLargeContentViewerEnabled) private var enlargesHeldTab
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var press: TabBarPress?
+    /// Content may keep scrolling under a pressed bar. The bar waits for the finger.
+    @State private var isCompactWhilePressed: Bool?
+
+    private var isInStrip: Bool { stripLength != nil }
+
+    private var isExpanded: Bool {
+        isInStrip
+            ? press?.isHeld == true && !enlargesHeldTab
+                && style.showsTitles && tabs.contains { !$0.title.isEmpty }
+            : !(isCompactWhilePressed ?? isCompact)
     }
 
-    private func tabContent(_ tab: FloatingTabItem<ID>, isSelected: Bool) -> some View {
-        VStack(spacing: isCompact ? 0 : (placement.isVertical ? 2 : 4)) {
-            ZStack {
-                tab.icon
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .opacity(isSelected ? 0 : 1)
-                tab.selectedIcon
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .opacity(isSelected ? 1 : 0)
-            }
-            .frame(width: iconSize, height: iconSize)
-            .foregroundStyle(isSelected ? style.selectedColor : style.unselectedColor)
+    private var selectedIndex: Int? { tabs.firstIndex { $0.id == selection } }
 
-            if style.showsTitles, !tab.title.isEmpty {
-                Text(tab.title)
-                    .font(style.titleFont)
-                    .foregroundStyle(isSelected ? style.selectedColor : style.unselectedColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .multilineTextAlignment(.center)
-                    .frame(height: isCompact ? 0 : nil)
-                    .opacity(isCompact ? 0 : 1)
-                    .clipped()
-                    .accessibilityHidden(isCompact)
+    var body: some View {
+        let metrics = TabBarMetrics(
+            isVertical: placement.isVertical,
+            stripLength: stripLength.map {
+                $0 - (style.usesNativeGlass ? 0 : 2 * TabBarSurfacePadding.verticalBar)
+            },
+            isExpanded: isExpanded,
+            showsTitles: style.showsTitles,
+            iconSize: style.iconSize,
+            tabCount: tabs.count,
+            isRegularWidth: horizontalSizeClass == .regular
+        )
+        let resizeAnimation = reduceMotion ? nil : (isExpanded ? style.expandAnimation : style.compactAnimation)
+
+        cells(metrics)
+            .background { indicator }
+            .opacity(isEnabled ? 1 : 0.5)
+            // SwiftUI would let the touches on a disabled bar through to the content below.
+            .overlay { selectionControl.environment(\.isEnabled, true) }
+            .modifier(TabBarAccessibility(
+                tabs: tabs, selectedIndex: selectedIndex, isVertical: placement.isVertical, activate: activate
+            ))
+            .modifier(TabBarCapsule(
+                style: style,
+                // A capsule would cut into the titles of the held bar in the strip.
+                shape: isInStrip
+                    ? AnyShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    : AnyShape(Capsule()),
+                isVertical: placement.isVertical,
+                isPressed: press != nil
+            ))
+            .animation(resizeAnimation, value: isExpanded)
+            .animation(reduceMotion ? nil : style.selectionAnimation, value: selection)
+            .animation(reduceMotion ? nil : style.placementAnimation, value: tabs.count)
+            .animation(reduceMotion ? nil : style.expandAnimation, value: style.showsTitles)
+            .onChange(of: press == nil) { isReleased in
+                isCompactWhilePressed = isReleased ? nil : isCompact
             }
-        }
     }
 
-    private var indicatorDrag: some Gesture {
-        DragGesture(minimumDistance: 8, coordinateSpace: .named(dragCoordinateSpace))
-            .updating($drag) { value, state, transaction in
-                if state == nil {
-                    guard let frame = tabFrames[selection], frame.contains(value.startLocation) else { return }
-                    let along = placement.isVertical ? value.translation.height : value.translation.width
-                    let across = placement.isVertical ? value.translation.width : value.translation.height
-                    guard abs(along) > abs(across) else { return }
-                    state = TabBarDragSession(
-                        originID: selection, originFrame: frame,
-                        placement: placement, wasCompact: scrollState.isCompact,
-                        translation: value.translation
-                    )
-                }
-                transaction.animation = nil
-                state?.translation = value.translation
-            }
-            .onEnded { value in
-                guard let drag = activeDrag else { return }
-                let measured = tabs.compactMap { tab -> (ID, CGRect)? in
-                    guard let frame = tabFrames[tab.id] else { return nil }
-                    return (tab.id, frame)
-                }
-                let offset = TabBarDragGeometry.offset(
-                    translation: value.translation, origin: drag.originFrame,
-                    frames: measured.map { $0.1 }, vertical: placement.isVertical
+    private func cells(_ metrics: TabBarMetrics) -> some View {
+        let highlightedIndex = press?.index ?? selectedIndex
+        // The material capsule already keeps some distance to its cells.
+        return TabBarCellsLayout(metrics: metrics, endInset: style.usesNativeGlass ? 8 : 2) {
+            ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
+                TabBarLabel(
+                    icon: tab.icon,
+                    selectedIcon: tab.selectedIcon,
+                    title: style.showsTitles ? tab.title : "",
+                    badge: tab.badge,
+                    isSelected: index == highlightedIndex,
+                    isPressed: index == press?.index && !reduceMotion,
+                    showsTitle: metrics.showsTitles,
+                    spacing: metrics.labelSpacing,
+                    iconSize: style.iconSize,
+                    titleFont: style.titleFont,
+                    selectedColor: style.selectedColor,
+                    unselectedColor: style.unselectedColor
                 )
-                let point = CGPoint(x: drag.originFrame.midX + offset.width,
-                                    y: drag.originFrame.midY + offset.height)
-                guard let index = TabBarDragGeometry.nearestIndex(
-                    to: point, frames: measured.map { $0.1 }, vertical: placement.isVertical
-                ) else { return }
-                withAnimation(reduceMotion ? nil : style.selectionAnimation) {
-                    selection = measured[index].0
-                }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: press?.index)
+                .keepingPlace()
             }
+        }
     }
 
-    // One view structure preserves label and indicator identity across placements.
-    private var indicatorShape: AnyShape {
-        placement.isVertical ? AnyShape(Circle()) : AnyShape(Capsule())
+    /// The native lens stands in for the indicator while a finger is down. The
+    /// system leaves the lens out when people reduce motion.
+    private var usesLens: Bool { style.usesNativeGlass && !reduceMotion }
+
+    /// The tab the indicator rests on, apart from its way with the finger.
+    private var indicatorIndex: Int {
+        if let drag = press?.drag { return drag.firstIndex }
+        // During a short tap the hidden indicator stays on the selected tab, so it
+        // can glide to the next one along with the lens. After that it follows the
+        // finger unseen.
+        if let press, press.isHeld || !usesLens { return press.index }
+        return selectedIndex ?? 0
+    }
+
+    private var indicator: some View {
+        TabBarIndicator(
+            index: indicatorIndex,
+            tabCount: tabs.count,
+            isVertical: placement.isVertical,
+            isRightToLeft: layoutDirection == .rightToLeft,
+            inset: style.usesNativeGlass ? 2 : 0,
+            color: style.selectedIndicatorColor,
+            isVisible: press == nil ? selectedIndex != nil : !usesLens,
+            fade: reduceMotion ? nil : .easeOut(duration: 0.18),
+            dragOffset: press?.drag?.offset ?? .zero
+        )
     }
 
     @ViewBuilder
-    private var barBackground: some View {
+    private var selectionControl: some View {
+        let largeContent = tabs.enumerated().map { index, tab in
+            TabLargeContent(title: tab.accessibilityName(index: index), icon: tab.icon)
+        }
         if #available(iOS 26.0, *), style.usesLiquidGlassWhenAvailable {
-            Capsule()
-                .fill(Color.clear)
-                .glassEffect(liquidGlass, in: Capsule())
+            NativeTabSelection(
+                tabs: largeContent,
+                selectedIndex: selectedIndex,
+                isVertical: placement.isVertical,
+                isRightToLeft: layoutDirection == .rightToLeft,
+                isEnabled: isEnabled,
+                press: $press,
+                onSelect: select,
+                onReselect: reselect
+            )
         } else {
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    Capsule()
-                        .fill(style.backgroundColor)
-                )
-                .overlay(
-                    Capsule()
-                        .strokeBorder(style.borderColor, lineWidth: style.borderWidth)
-                )
-                .shadow(color: style.shadowColor, radius: style.shadowRadius, x: 0, y: 6)
+            let rim = TabBarSurfacePadding.size(isVertical: placement.isVertical)
+            MaterialTabSelection(
+                tabs: largeContent,
+                selectedIndex: selectedIndex,
+                isVertical: placement.isVertical,
+                isRightToLeft: layoutDirection == .rightToLeft,
+                isEnabled: isEnabled,
+                rim: rim,
+                animation: reduceMotion ? nil : style.selectionAnimation,
+                press: $press,
+                onSelect: select,
+                onReselect: reselect
+            )
+            // Touches on the edge of the capsule would reach the content below it.
+            .padding(.horizontal, -rim.width)
+            .padding(.vertical, -rim.height)
+        }
+    }
+
+    private func select(_ index: Int) {
+        guard tabs.indices.contains(index), selection != tabs[index].id else { return }
+        selection = tabs[index].id
+    }
+
+    private func reselect(_ index: Int) {
+        guard tabs.indices.contains(index) else { return }
+        onReselect?(tabs[index].id)
+    }
+
+    private func activate(_ index: Int) {
+        guard isEnabled else { return }
+        if index == selectedIndex { reselect(index) } else { select(index) }
+    }
+}
+
+/// The bar's glass or material.
+private struct TabBarCapsule: ViewModifier {
+    let style: FloatingTabBarStyle
+    let shape: AnyShape
+    let isVertical: Bool
+    let isPressed: Bool
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), style.usesLiquidGlassWhenAvailable {
+            content
+                // Glass blends system colors like `.red` with what is behind it.
+                // The style's colors and the badges have to stay as they are.
+                .environment(\.backgroundMaterial, nil)
+                // Interactive glass lifts the whole bar while it is touched.
+                .glassEffect(glass.tint(style.backgroundColor).interactive(isEnabled), in: shape)
+        } else {
+            let padding = TabBarSurfacePadding.size(isVertical: isVertical)
+            content
+                .padding(.horizontal, padding.width)
+                .padding(.vertical, padding.height)
+                .background {
+                    shape
+                        .fill(.ultraThinMaterial.shadow(.drop(
+                            color: style.shadowColor, radius: style.shadowRadius, y: 6
+                        )))
+                        .overlay { shape.fill(style.backgroundColor) }
+                        .overlay {
+                            // Twice the width, because the shape cuts the outer half off.
+                            shape.stroke(style.borderColor, lineWidth: 2 * style.borderWidth).clipShape(shape)
+                        }
+                }
+                .scaleEffect(isPressed ? 1.02 : 1)
         }
     }
 
     @available(iOS 26.0, *)
-    private var liquidGlass: Glass {
+    private var glass: Glass {
         switch style.liquidGlassStyle {
-        case .regular:
-            return .regular.tint(style.backgroundColor)
-        case .clear:
-            return .clear.tint(style.backgroundColor)
-        }
-    }
-
-    @available(iOS 26.0, *)
-    private var indicatorLiquidGlass: Glass {
-        switch style.liquidGlassStyle {
-        case .regular:
-            return .regular.tint(style.selectedIndicatorColor).interactive()
-        case .clear:
-            return .clear.tint(style.selectedIndicatorColor).interactive()
+        case .regular: return .regular
+        case .clear: return .clear
         }
     }
 }
 
-private struct TabBarDragSession<ID: Hashable> {
-    let originID: ID
-    let originFrame: CGRect
-    let placement: FloatingTabBarPlacement
-    let wasCompact: Bool
-    var translation: CGSize
+/// The room between the material capsule and its cells. Glass has none.
+enum TabBarSurfacePadding {
+    static let horizontal: CGFloat = 6
+    /// Above and below the cells of a vertical bar.
+    static let verticalBar: CGFloat = 6
+    /// Above and below the cells of a horizontal bar.
+    static let horizontalBar: CGFloat = 8
+
+    static func size(isVertical: Bool) -> CGSize {
+        CGSize(width: horizontal, height: isVertical ? verticalBar : horizontalBar)
+    }
 }
 
-private struct TabBarFramesKey<ID: Hashable>: PreferenceKey {
-    static var defaultValue: [ID: CGRect] { [:] }
-    static func reduce(value: inout [ID: CGRect], nextValue: () -> [ID: CGRect]) {
-        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+extension FloatingTabBarStyle {
+    var usesNativeGlass: Bool {
+        if #available(iOS 26.0, *) { return usesLiquidGlassWhenAvailable }
+        return false
     }
 }
 
@@ -370,46 +324,28 @@ private enum PreviewTab: Hashable { case home, search, reels, profile }
 #Preview {
     struct Demo: View {
         @State private var selection: PreviewTab = .home
-        @StateObject private var scrollState = TabBarScrollState()
 
         private let tabs: [FloatingTabItem<PreviewTab>] = [
             FloatingTabItem(id: .home, title: "Home", systemImage: "house", selectedSystemImage: "house.fill"),
             FloatingTabItem(id: .search, title: "Search", systemImage: "magnifyingglass"),
             FloatingTabItem(id: .reels, title: "Reels", systemImage: "play.rectangle", selectedSystemImage: "play.rectangle.fill"),
-            FloatingTabItem(id: .profile, title: "Profile", systemImage: "person", selectedSystemImage: "person.fill")
+            FloatingTabItem(id: .profile, title: "Profile", systemImage: "person", selectedSystemImage: "person.fill", badge: "3")
         ]
 
         var body: some View {
-            ZStack(alignment: .bottom) {
-                Color.black.ignoresSafeArea()
-
-                ScrollView {
-                    LazyVStack(spacing: 16) {
-                        ForEach(0..<40, id: \.self) { index in
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color.white.opacity(0.08))
-                                .frame(height: 120)
-                                .overlay(
-                                    Text("Row \(index)")
-                                        .foregroundStyle(.white.opacity(0.6))
-                                )
-                        }
-
-                        Color.clear
+            ScrollView {
+                LazyVStack(spacing: 16) {
+                    ForEach(0..<40, id: \.self) { index in
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(.indigo.opacity(0.2))
                             .frame(height: 120)
-
-                        Color.clear
-                            .frame(height: 1)
-                            .tabBarBottomAnchor(scrollState)
+                            .overlay(Text("Row \(index)"))
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 16)
                 }
-                .minimizesTabBar(scrollState)
-
-                FloatingTabBar(selection: $selection, tabs: tabs, scrollState: scrollState)
+                .padding(16)
             }
-            .preferredColorScheme(.dark)
+            .minimizesTabBar()
+            .floatingTabBar(selection: $selection, tabs: tabs)
         }
     }
     return Demo()

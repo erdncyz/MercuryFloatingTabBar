@@ -10,10 +10,23 @@
 		122360D7CB95B486F0938EF1 /* MercuryFloatingTabBar in Frameworks */ = {isa = PBXBuildFile; productRef = 1A484725B3C26639F8EFA7DA /* MercuryFloatingTabBar */; };
 		672E010A7C93B547A6628D46 /* MercuryFloatingTabBarDemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCA65617CF2D6CA3BD06EDD /* MercuryFloatingTabBarDemoApp.swift */; };
 		99DC53853E3B5B06B3CCCAD9 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B49B1DABC279CF000B9F9F /* ContentView.swift */; };
+		B674277A292B6CC9844AAE9D /* TabBarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE73A5B19E660E7158F2D16 /* TabBarUITests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		08634E83C26C319EFE09EBEC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 89EA4DEE1F0C1B7D0CC42201 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 49A53B766A0E8A1F23FA71F5;
+			remoteInfo = MercuryFloatingTabBarDemo;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		02B49B1DABC279CF000B9F9F /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		1DE73A5B19E660E7158F2D16 /* TabBarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBarUITests.swift; sourceTree = "<group>"; };
+		327B249333D87AB134A2EF21 /* MercuryFloatingTabBarDemoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MercuryFloatingTabBarDemoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4B79AB6ED7A6177365B7F35A /* MercuryFloatingTabBar */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MercuryFloatingTabBar; path = ..; sourceTree = SOURCE_ROOT; };
 		BFCA65617CF2D6CA3BD06EDD /* MercuryFloatingTabBarDemoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MercuryFloatingTabBarDemoApp.swift; sourceTree = "<group>"; };
 		FB9302FFD8BFEA16A1B7616C /* MercuryFloatingTabBarDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MercuryFloatingTabBarDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -53,6 +66,7 @@
 			children = (
 				31AE4B3E4FD2BF7D3392C38E /* App */,
 				1C9540A3FE475E4E28AB6B21 /* Packages */,
+				679DF4E6A9C2EAC6EAE1BAAA /* UITests */,
 				5D61AC4FCE19B945E3A5E1D7 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -61,13 +75,40 @@
 			isa = PBXGroup;
 			children = (
 				FB9302FFD8BFEA16A1B7616C /* MercuryFloatingTabBarDemo.app */,
+				327B249333D87AB134A2EF21 /* MercuryFloatingTabBarDemoUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		679DF4E6A9C2EAC6EAE1BAAA /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				1DE73A5B19E660E7158F2D16 /* TabBarUITests.swift */,
+			);
+			path = UITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		3C8D459420C143632D7678AA /* MercuryFloatingTabBarDemoUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8D4A7A199206DC31BB9C74F6 /* Build configuration list for PBXNativeTarget "MercuryFloatingTabBarDemoUITests" */;
+			buildPhases = (
+				C7BB127E612772377E1C174B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B7030D5E8E18FC0D74BCCD5B /* PBXTargetDependency */,
+			);
+			name = MercuryFloatingTabBarDemoUITests;
+			packageProductDependencies = (
+			);
+			productName = MercuryFloatingTabBarDemoUITests;
+			productReference = 327B249333D87AB134A2EF21 /* MercuryFloatingTabBarDemoUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		49A53B766A0E8A1F23FA71F5 /* MercuryFloatingTabBarDemo */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = FF6CF2E7C59AB1D693B02163 /* Build configuration list for PBXNativeTarget "MercuryFloatingTabBarDemo" */;
@@ -95,9 +136,13 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					3C8D459420C143632D7678AA = {
+						TestTargetID = 49A53B766A0E8A1F23FA71F5;
+					};
+				};
 			};
 			buildConfigurationList = 3026BD24D3AB2246C40D5A9F /* Build configuration list for PBXProject "MercuryFloatingTabBarDemo" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -110,10 +155,12 @@
 				CD36FBC83E9655E546F85531 /* XCLocalSwiftPackageReference ".." */,
 			);
 			preferredProjectObjectVersion = 77;
+			productRefGroup = 5D61AC4FCE19B945E3A5E1D7 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				49A53B766A0E8A1F23FA71F5 /* MercuryFloatingTabBarDemo */,
+				3C8D459420C143632D7678AA /* MercuryFloatingTabBarDemoUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -128,9 +175,43 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C7BB127E612772377E1C174B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B674277A292B6CC9844AAE9D /* TabBarUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		B7030D5E8E18FC0D74BCCD5B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 49A53B766A0E8A1F23FA71F5 /* MercuryFloatingTabBarDemo */;
+			targetProxy = 08634E83C26C319EFE09EBEC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		240581491F562A312C593C87 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.erdincyilmaz.MercuryFloatingTabBarDemoUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MercuryFloatingTabBarDemo;
+			};
+			name = Release;
+		};
 		7B596B3500ADAE768546E25E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -271,6 +352,24 @@
 			};
 			name = Debug;
 		};
+		DE79E12A5E00D67A04D570F5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.erdincyilmaz.MercuryFloatingTabBarDemoUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MercuryFloatingTabBarDemo;
+			};
+			name = Debug;
+		};
 		E7DF03734A7E3D267E279EFB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -300,6 +399,15 @@
 			buildConfigurations = (
 				7B596B3500ADAE768546E25E /* Debug */,
 				9AB4677B0B115A9AC58EF0A5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8D4A7A199206DC31BB9C74F6 /* Build configuration list for PBXNativeTarget "MercuryFloatingTabBarDemoUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DE79E12A5E00D67A04D570F5 /* Debug */,
+				240581491F562A312C593C87 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

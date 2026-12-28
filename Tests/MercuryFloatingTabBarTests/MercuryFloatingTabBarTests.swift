@@ -95,6 +95,91 @@ final class TabBarScrollStateTests: XCTestCase {
         XCTAssertTrue(state.isCompact)
         XCTAssertFalse(state.isAtScrollBottom)
     }
+
+    // MARK: Positions from `minimizesTabBar`
+
+    private let list = UUID()
+
+    /// Scrolls through the offsets the way a scroll view reports them.
+    private func scroll(
+        _ state: TabBarScrollState, _ offsets: CGFloat..., in source: UUID? = nil, maxOffset: CGFloat = 1000
+    ) {
+        for offset in offsets {
+            state.update(TabBarScrollPosition(offset: offset, maxOffset: maxOffset), from: source ?? list)
+        }
+    }
+
+    func testBarCollapsesInTheMiddleAndExpandsAtTheEndOfTheContent() {
+        let state = TabBarScrollState()
+        scroll(state, 0, 100)
+        XCTAssertTrue(state.isCompact)
+        XCTAssertFalse(state.isAtScrollBottom)
+
+        scroll(state, 600, 1000)
+        XCTAssertFalse(state.isCompact)
+        XCTAssertTrue(state.isAtScrollBottom)
+
+        scroll(state, 990)
+        XCTAssertFalse(state.isAtScrollBottom)
+        XCTAssertFalse(state.isCompact)
+    }
+
+    func testRubberBandingIsNotScrolling() {
+        let state = TabBarScrollState()
+        scroll(state, 0, -80, -20, 0)
+        XCTAssertFalse(state.isCompact)
+
+        scroll(state, 1000, 1080, 1010, 1000)
+        XCTAssertFalse(state.isCompact, "Bouncing back at the end must not collapse the bar")
+        XCTAssertTrue(state.isAtScrollBottom)
+    }
+
+    func testContentThatFitsNeverCollapsesTheBar() {
+        let state = TabBarScrollState()
+        scroll(state, 0, 40, 90, 0, maxOffset: 0)
+        XCTAssertFalse(state.isCompact)
+        XCTAssertFalse(state.isAtScrollBottom)
+    }
+
+    func testBarDoesNotCollapseRightBeforeTheEnd() {
+        let state = TabBarScrollState()
+        scroll(state, 0, 30, maxOffset: 60)
+        XCTAssertFalse(state.isCompact, "It would only have to expand again at once")
+    }
+
+    func testMovingOnToAnotherScrollViewStartsOver() {
+        let state = TabBarScrollState()
+        let other = UUID()
+        scroll(state, 0, 10)
+        scroll(state, 500, in: other)
+        XCTAssertFalse(state.isCompact, "The difference between two lists is not scrolling")
+        scroll(state, 515, in: other)
+        XCTAssertFalse(state.isCompact)
+        scroll(state, 530, in: other)
+        XCTAssertTrue(state.isCompact)
+
+        scroll(state, 10)
+        XCTAssertTrue(state.isCompact, "The way back is not scrolling up either")
+    }
+
+    func testAJumpToTheTopStartsOver() {
+        let state = TabBarScrollState()
+        scroll(state, 0, 20, 0, 10)
+        XCTAssertFalse(state.isCompact, "The way down before the jump no longer counts")
+    }
+
+    func testAnExpandedBarStaysUntilPeopleScrollDownAgain() {
+        let state = TabBarScrollState()
+        scroll(state, 0, 100)
+        XCTAssertTrue(state.isCompact)
+
+        state.expand()
+        XCTAssertFalse(state.isCompact)
+        scroll(state, 110)
+        XCTAssertFalse(state.isCompact)
+        scroll(state, 130)
+        XCTAssertTrue(state.isCompact)
+    }
 }
 
 final class FloatingTabItemTests: XCTestCase {
@@ -118,6 +203,16 @@ final class FloatingTabItemTests: XCTestCase {
     func testTitleIsOptional() {
         let item = FloatingTabItem(id: "home", systemImage: "house")
         XCTAssertEqual(item.title, "")
+    }
+
+    func testEveryTabHasANameForVoiceOver() {
+        let titled = FloatingTabItem(id: 0, title: "Home", systemImage: "house")
+        XCTAssertEqual(titled.accessibilityName(index: 0), "Home")
+        XCTAssertNil(titled.badge)
+        let labeled = FloatingTabItem(id: 1, title: "Home", systemImage: "house", badge: "3", accessibilityLabel: "Start")
+        XCTAssertEqual(labeled.accessibilityName(index: 1), "Start")
+        XCTAssertEqual(labeled.badge, "3")
+        XCTAssertEqual(FloatingTabItem(id: 2, systemImage: "house").accessibilityName(index: 2), "Tab 3")
     }
 }
 
@@ -150,5 +245,27 @@ final class FloatingTabBarStyleTests: XCTestCase {
         case .regular:
             XCTFail("Expected the clear Liquid Glass style")
         }
+    }
+
+    func testDefaultColorsKeepTheirContrastInBothAppearances() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Needs the trait mutations of iOS 17") }
+        func white(_ color: Color, _ appearance: UIUserInterfaceStyle, _ contrast: UIAccessibilityContrast = .normal) -> CGFloat {
+            let traits = UITraitCollection {
+                $0.userInterfaceStyle = appearance
+                $0.accessibilityContrast = contrast
+            }
+            var white: CGFloat = 0
+            UIColor(color).resolvedColor(with: traits).getWhite(&white, alpha: nil)
+            return white
+        }
+        let style = FloatingTabBarStyle.default
+        for color in [style.selectedColor, style.unselectedColor] {
+            XCTAssertLessThan(white(color, .light), 0.45)
+            XCTAssertGreaterThan(white(color, .dark), 0.45)
+            XCTAssertLessThan(white(color, .light, .high), white(color, .light))
+            XCTAssertGreaterThan(white(color, .dark, .high), white(color, .dark))
+        }
+        XCTAssertLessThan(white(style.selectedColor, .light), white(style.unselectedColor, .light))
+        XCTAssertGreaterThan(white(style.selectedColor, .dark), white(style.unselectedColor, .dark))
     }
 }

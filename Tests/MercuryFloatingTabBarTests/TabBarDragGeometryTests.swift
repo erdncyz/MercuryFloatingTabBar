@@ -34,6 +34,18 @@ final class TabBarDragGeometryTests: XCTestCase {
             frames: frames, vertical: false), CGSize(width: -120, height: 0))
     }
 
+    func testCellsFollowTheReadingDirectionOnlyInHorizontalBars() {
+        let bar = CGRect(x: 10, y: 20, width: 400, height: 58), column = CGRect(x: 0, y: 0, width: 68, height: 272)
+        func cells(_ bounds: CGRect, vertical: Bool, rtl: Bool) -> [CGRect] {
+            TabBarDragGeometry.cellFrames(count: 4, in: bounds, vertical: vertical, rightToLeft: rtl)
+        }
+        XCTAssertEqual(cells(bar, vertical: false, rtl: false).map(\.minX), [10, 110, 210, 310])
+        XCTAssertEqual(cells(bar, vertical: false, rtl: true).map(\.minX), [310, 210, 110, 10])
+        XCTAssertEqual(cells(bar, vertical: false, rtl: false)[0].size, CGSize(width: 100, height: 58))
+        XCTAssertEqual(cells(column, vertical: true, rtl: true).map(\.minY), [0, 68, 136, 204])
+        XCTAssertEqual(TabBarDragGeometry.cellFrames(count: 0, in: bar, vertical: false, rightToLeft: false), [])
+    }
+
     func testEmptyAndSingleTabAreSafe() {
         XCTAssertNil(TabBarDragGeometry.nearestIndex(to: .zero, frames: [], vertical: true))
         let frame = CGRect(x: 0, y: 0, width: 44, height: 44)

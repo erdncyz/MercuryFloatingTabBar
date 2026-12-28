@@ -7,11 +7,11 @@ private enum DemoTab: Hashable {
     case favorites
     case profile
 }
+
 struct ContentView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("landscapeTabBarPlacement") private var landscapePlacement: FloatingTabBarPlacement = .trailing
+    /// `nil` lets the bar pick the best place for the device.
+    @AppStorage("tabBarPlacement") private var placement: FloatingTabBarPlacement?
     @State private var selection: DemoTab = .home
-    @StateObject private var scrollState = TabBarScrollState()
 
     private let tabs: [FloatingTabItem<DemoTab>] = [
         FloatingTabItem(
@@ -33,90 +33,56 @@ struct ContentView: View {
         ),
         FloatingTabItem(
             id: .profile,
-            title: "Profil",
+            title: "My Account",
             systemImage: "person",
             selectedSystemImage: "person.fill"
         )
     ]
 
-    var body: some View {
-        GeometryReader { geometry in
-            let isLandscape = geometry.size.width > geometry.size.height
-            let placement: FloatingTabBarPlacement = isLandscape
-                ? landscapePlacement : .bottom
+    private let style = FloatingTabBarStyle(
+        selectedColor: .white,
+        unselectedColor: .white.opacity(0.55),
+        backgroundColor: .indigo.opacity(0.24)
+    )
 
-            ZStack(alignment: placement.alignment) {
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                LazyVStack(spacing: 16) {
+                    Picker("Tab bar konumu", selection: $placement) {
+                        Text("Otomatik").tag(FloatingTabBarPlacement?.none)
+                        Text("Alt").tag(FloatingTabBarPlacement?.some(.bottom))
+                        Text("Sol").tag(FloatingTabBarPlacement?.some(.leading))
+                        Text("Sağ").tag(FloatingTabBarPlacement?.some(.trailing))
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityLabel("Tab bar konumu")
+
+                    ForEach(1...30, id: \.self) { row in
+                        RoundedRectangle(cornerRadius: 20)
+                            .fill(.white.opacity(0.1))
+                            .frame(height: 118)
+                            .overlay {
+                                Text("Satır \(row)")
+                                    .foregroundStyle(.white.opacity(0.8))
+                            }
+                    }
+                }
+                .padding(16)
+                .id("content")
+            }
+            .minimizesTabBar()
+            .background {
                 LinearGradient(
                     colors: [.indigo.opacity(0.42), .black],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 .ignoresSafeArea()
-
-                ScrollView {
-                    LazyVStack(spacing: 16) {
-                        Picker("Yatay ekranda tab bar konumu", selection: $landscapePlacement) {
-                            Text("Alt").tag(FloatingTabBarPlacement.bottom)
-                            Text("Sol").tag(FloatingTabBarPlacement.leading)
-                            Text("Sağ").tag(FloatingTabBarPlacement.trailing)
-                        }
-                        .pickerStyle(.segmented)
-                        .accessibilityLabel("Yatay ekranda tab bar konumu")
-                        ForEach(1...30, id: \.self) { row in
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(.white.opacity(0.1))
-                                .frame(height: 118)
-                                .overlay {
-                                    Text("Satır \(row)")
-                                        .foregroundStyle(.white.opacity(0.8))
-                                }
-                        }
-
-                        Color.clear
-                            .frame(height: 110)
-
-                        Color.clear
-                            .frame(height: 1)
-                            .tabBarBottomAnchor(scrollState)
-                    }
-                    .padding(16)
-                }
-                .minimizesTabBar(scrollState)
-
-                FloatingTabBar(
-                    selection: $selection,
-                    tabs: tabs,
-                    scrollState: scrollState,
-                    style: FloatingTabBarStyle(
-                        selectedColor: .white,
-                        unselectedColor: .white.opacity(0.55),
-                        backgroundColor: .indigo.opacity(0.24)
-                    ),
-                    placement: placement
-                )
-                .padding(placement.isVertical ? .horizontal : .bottom, isLandscape ? 8 : 0)
-                // Match the physical edge gap of the bottom bar, including
-                // the home-indicator inset, rather than the wider landscape inset.
-                .padding(
-                    placement == .leading ? .leading : .trailing,
-                    placement.isVertical
-                        ? geometry.safeAreaInsets.bottom - (placement == .leading
-                            ? geometry.safeAreaInsets.leading
-                            : geometry.safeAreaInsets.trailing)
-                        : 0
-                )
-                // The safe area's midpoint is shifted by unequal top/bottom
-                // insets. Correct only side placements to the screen midpoint.
-                .offset(
-                    y: placement.isVertical
-                        ? (geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
-                        : 0
-                )
             }
-            .animation(
-                reduceMotion ? nil : FloatingTabBarStyle.default.placementAnimation,
-                value: placement
-            )
+            .floatingTabBar(selection: $selection, tabs: tabs, style: style, placement: placement) { _ in
+                withAnimation { reader.scrollTo("content", anchor: .top) }
+            }
         }
         .preferredColorScheme(.dark)
     }

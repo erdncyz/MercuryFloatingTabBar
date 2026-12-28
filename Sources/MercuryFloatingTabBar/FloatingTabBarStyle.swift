@@ -14,7 +14,7 @@ public enum FloatingTabBarLiquidGlassStyle: Sendable {
     case clear
 }
 
-public struct FloatingTabBarStyle {
+public struct FloatingTabBarStyle: Sendable {
 
     public var selectedColor: Color
 
@@ -57,11 +57,11 @@ public struct FloatingTabBarStyle {
     public var placementAnimation: Animation
 
     public init(
-        selectedColor: Color = Color(white: 0.85),
-        unselectedColor: Color = Color(white: 0.5),
-        selectedIndicatorColor: Color = .white.opacity(0.14),
+        selectedColor: Color = .gray(light: 0.1, dark: 0.85),
+        unselectedColor: Color = .gray(light: 0.42, dark: 0.5),
+        selectedIndicatorColor: Color = .gray(light: 0, dark: 1, opacity: (light: 0.08, dark: 0.14)),
         backgroundColor: Color = .clear,
-        borderColor: Color = Color(white: 0.96).opacity(0.14),
+        borderColor: Color = .gray(light: 0, dark: 0.96, opacity: (light: 0.08, dark: 0.14)),
         borderWidth: CGFloat = 1,
         shadowColor: Color = .black.opacity(0.35),
         shadowRadius: CGFloat = 16,
@@ -107,4 +107,21 @@ public struct FloatingTabBarStyle {
     }
 
     public static let `default` = FloatingTabBarStyle()
+}
+
+extension Color {
+    /// A gray that keeps its contrast in both appearances, and gets closer to black or
+    /// white when people increase the contrast.
+    @usableFromInline
+    static func gray(
+        light: CGFloat, dark: CGFloat, opacity: (light: CGFloat, dark: CGFloat) = (1, 1)
+    ) -> Color {
+        Color(uiColor: UIColor { traits in
+            let isDark = traits.userInterfaceStyle == .dark
+            let white = isDark ? dark : light
+            let alpha = isDark ? opacity.dark : opacity.light
+            guard traits.accessibilityContrast == .high else { return UIColor(white: white, alpha: alpha) }
+            return UIColor(white: isDark ? (white + 1) / 2 : white / 2, alpha: min(2 * alpha, 1))
+        })
+    }
 }
